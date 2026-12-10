@@ -176,6 +176,8 @@ function bind(reply) {
     // A final notification can arrive while an older live poll is in flight or paused.
     generation++;
     finalizing = true;
+    clearFrame();
+    showText('caption', 'Loading recorded evidence…');
     stopped = false;
     until = Date.now() + 15 * 60 * 1000;
     el('resume').hidden = true;
