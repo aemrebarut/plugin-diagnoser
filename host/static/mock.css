@@ -162,7 +162,7 @@ h1 {
   background: linear-gradient(currentColor 0 0) 65% 0 / 1px 100% no-repeat;
 }
 #panel-layout-toggle:hover { border-color: #959a91; }
-#panel:not([data-published="true"]),
+#messages > #panel:not([data-published="true"]),
 body:not(:has(#panel[data-published="true"])) .run-navigation a[href="#panel"] { display: none; }
 .plugin-pane h2 { flex: none; }
 .plugin-pane {
@@ -434,4 +434,18 @@ body:not(:has(#panel[data-published="true"])) .run-navigation a[href="#panel"] {
 @media (forced-colors: active) {
   .composer:focus-within { outline: 2px solid Highlight; }
   .composer button { border-color: ButtonText; }
+}
+
+/* Keep operator-visible work with its turn and current progress near the input. */
+.activity-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: 6px 4px; font-size: .85rem; color: var(--secondary); }
+.activity-bar:not([data-state]) { display: none; }
+.activity-bar[data-state="working"] .activity-status::before { content: ""; display: inline-block; width: .65em; height: .65em; margin-right: .5em; border-radius: 50%; background: #43745d; }
+.view-reply { font: inherit; color: inherit; cursor: pointer; background: none; border: none; text-decoration: underline; }
+.turn-activity { margin: 0 0 1rem; color: var(--secondary); font-size: .86rem; }
+.turn-activity summary { cursor: pointer; padding: .3rem 0; }
+.turn-activity > details, .turn-activity > p { margin: .15rem 0 .15rem .75rem; }
+.turn-activity pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; max-height: 15rem; padding: .65rem; background: var(--subtle); }
+.turn-commentary { margin: 0 0 .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 760px) and (min-height: 401px) {
+  .activity-bar { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 2; background: white; border-radius: 8px; }
 }

@@ -28,7 +28,88 @@ async function api(path, payload) {
   if (!res.ok) throw new Error(json.error || "Run host returned HTTP " + res.status);
   return json;
 }
+// Host turns are serialized. Widget traffic can interleave with a turn.
+let activity = null;
+const calls = new Map();
+const activityBar = node("div", "activity-bar", "");
+const activityStatus = node("span", "activity-status", "");
+activityStatus.setAttribute("role", "status");
+const viewReply = node("button", "view-reply", "View reply");
+viewReply.type = "button";
+viewReply.hidden = true;
+activityBar.append(activityStatus, viewReply);
+document.querySelector(".composer").before(activityBar);
+viewReply.addEventListener("click", () => {
+  const replies = el("messages").querySelectorAll('.message[data-role="assistant"]');
+  replies[replies.length - 1]?.scrollIntoView({block: "center"});
+});
+
+function progress(text) {
+  activityStatus.textContent = text;
+  activity.summary.textContent = text;
+}
+function assistantEvent(event) {
+  const d = event.data;
+  if (event.kind === "assistant.started") {
+    const box = document.createElement("details");
+    box.className = "turn-activity";
+    box.open = true;
+    const summary = node("summary", "", "");
+    box.append(summary);
+    el("messages").querySelector('[data-seq="' + d.userMessageSeq + '"]')?.after(box);
+    activity = {box, summary, count: 0, userSeq: d.userMessageSeq};
+    calls.clear();
+    activityBar.dataset.state = "working";
+    viewReply.hidden = true;
+    progress("Assistant is working…");
+    return;
+  }
+  if (!activity) return;
+  if (event.kind === "tool.call" && d.caller === "assistant") {
+    const item = document.createElement("details");
+    const title = node("summary", "", d.name + " · running");
+    const input = node("pre", "", "Input\n" + JSON.stringify(d.arguments, null, 2));
+    item.append(title, input);
+    activity.box.append(item);
+    calls.set(event.seq, {item, title});
+    activity.count++;
+    progress("Calling " + d.name + "…");
+  } else if (["tool.result", "tool.error"].includes(event.kind) && calls.has(d.callSeq)) {
+    const {item, title} = calls.get(d.callSeq);
+    const failed = d.isError || event.kind === "tool.error";
+    title.textContent = d.name + (failed ? " · failed" : " · returned");
+    const result = d.result || {};
+    const output = d.message || {
+      content: (result.content || []).map(part => part.type === "text" ? part.text : "[" + part.type + "]"),
+      structuredContent: result.structuredContent
+    };
+    const detail = node("pre", "", "");
+    item.append(detail);
+    const render = () => { if (item.open) detail.textContent = "Output\n" + JSON.stringify(output, null, 2); };
+    item.addEventListener("toggle", render);
+    render();
+    progress("Assistant is working · " + title.textContent);
+  } else if (event.kind === "assistant.delegation.started" || event.kind === "assistant.delegation.completed") {
+    const label = d.count + " " + d.role + (d.count === 1 ? "" : "s");
+    const state = event.kind.endsWith("started") ? "working" : d.ok ? "finished" : "returned an error";
+    activity.box.append(node("p", "", label + " · " + state));
+    progress("Assistant is working · " + label + " " + state);
+  } else if (event.kind === "assistant.commentary" && d.text) {
+    activity.box.before(node("p", "turn-commentary", d.text));
+  } else if (event.kind === "assistant.finished" || event.kind === "assistant.error") {
+    const failed = event.kind === "assistant.error";
+    activityBar.dataset.state = failed ? "failed" : "finished";
+    activity.summary.textContent = (failed ? "Assistant stopped" : "Assistant activity") +
+      (activity.count ? " · " + activity.count + " tool call" + (activity.count === 1 ? "" : "s") : "");
+    activityStatus.textContent = failed ? "Assistant stopped · " + d.message : "Assistant replied";
+    viewReply.hidden = failed;
+    if (!activity.count && activity.box.childElementCount === 1 && !failed) activity.box.remove();
+    activity = null;
+    calls.clear();
+  }
+}
 function drawEvent(event) {
+  assistantEvent(event);
   const d = event.data;
   const panel = el("panel");
   if (event.kind === "widget.published") panel.dataset.published = "true";
@@ -43,7 +124,8 @@ function drawEvent(event) {
     row.dataset.seq = event.seq;
     const parent = Number.isSafeInteger(d.userMessageSeq) && log.querySelector('[data-seq="' + d.userMessageSeq + '"]');
     if (parent) {
-      const anchor = parent.nextElementSibling === panel && panel.dataset.published ? panel : parent;
+      let anchor = activity?.userSeq === d.userMessageSeq ? activity.box : parent;
+      if (anchor.nextElementSibling === panel && panel.dataset.published) anchor = panel;
       anchor.after(row);
     } else if (panel.parentElement === log && !panel.dataset.published) {
       panel.before(row);
