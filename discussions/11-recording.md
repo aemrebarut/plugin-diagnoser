@@ -13,9 +13,11 @@
 
 **Opening line:** “We found a bug in our ChatGPT plugin. Now we want a test that catches it before our users do.”
 
-1. In the private tester conversation, ask **“Test my broken draw.io plugin. When I ask it to add an approval step before a refund, does that step actually appear in the diagram? Show me the test.”**
+1. In the private tester conversation, ask **“Use Playwright to test my broken draw.io plugin. When I ask it to add an approval step before a refund, does that step actually appear in the diagram? Show me the test.”**
 2. Point to **Request → Review → Refund** in the live viewer. The customer asks to add **Approve**. The tool returns the revised diagram, but the panel still shows three steps. Pause on the failure screenshot and the suggested fix.
-3. Ask **“Run the same test on the healthy draw.io plugin.”** Point to the new **Approve** step between **Review** and **Refund**.
+3. Ask **“Use Playwright to run the same test on the healthy draw.io plugin.”** Point to the new **Approve** step between **Review** and **Refund**.
+
+**Driver for this recording:** The private ChatGPT client previously selected the API Computer Use driver, which is disabled on this tester. Specifying Playwright makes the recording repeatable. For the new default, refresh the direct MCP connection in ChatGPT Plugins and start a fresh conversation. Desktop Computer Use is a separate way to drive the external browser. [OpenAI’s metadata refresh instructions](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata)
 
 **Recorded comparison on the demo Mac:** [Broken: approval missing](http://127.0.0.1:18885/watch/53b174216d1b4e13a210a0232bbfcba4) · [Healthy: approval visible](http://127.0.0.1:18885/watch/68f51b679733477f083af17aeef7200a). Both finished, and their screenshots were retrieved through the installed Plugin Diagnoser connection. These links replay the recorded runs.
 
