@@ -14,31 +14,57 @@
   #checks { padding-left:1.5rem; margin:4px 0; }
   #checks [data-check="Checking"], #checks [data-check="Failed"] { font-weight:600; }
   #id { font:12px ui-monospace,monospace; overflow-wrap:anywhere; opacity:.8; }
-  figure { margin:10px 0; }
-  #frame { display:block; width:100%; height:auto; max-height:76vh; object-fit:contain; background:#eff1f0; }
-  body[data-mode=inline] #frame { max-height:none; }
-  figcaption { font-size:12px; margin-top:4px; }
+  figure { display:none; margin:0 auto 12px; width:min(100%, 900px); }
+  main[data-bound] figure { display:block; }
+  .screen { aspect-ratio:3 / 2; background:light-dark(#eff1f0,#252c29); }
+  #frame { display:block; width:100%; height:100%; object-fit:contain; }
+  #cards { display:grid; gap:10px; }
+  .card { min-width:0; overflow-wrap:anywhere; padding:12px 14px;
+    border:1px solid light-dark(#d7dedb,#4b5752); border-radius:12px; }
+  main[data-bound] .card { overflow:auto; scrollbar-gutter:stable; overflow-anchor:none;
+    overscroll-behavior:contain; }
+  main[data-bound] #details { height:15rem; }
+  #evidence { display:none; }
+  main[data-bound] #evidence { display:block; height:11rem; }
+  @media (min-width:740px) {
+    main[data-bound] #cards { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+    main[data-bound] #details, main[data-bound] #evidence { height:17rem; }
+  }
+  .card > :first-child { margin-top:0; }
+  #caption { font-size:.93rem; }
   #status { text-transform:capitalize; font-weight:600; }
-  #report { border-inline-start:3px solid #b46938; padding-inline-start:12px; }
+  #report h3 { font-size:.98rem; margin:10px 0 3px; }
   [hidden] { display:none !important; }
   button { font:inherit; }
 </style>
 <body data-mode="inline">
 <main>
-  <header><h1>Journey viewer</h1><span id="id"></span></header>
-  <p role="status"><span id="status">Connecting</span><span id="driver"></span></p>
-  <div id="choose" hidden><label>Run ID <input id="chosen" required pattern="[a-zA-Z0-9_\-]{1,100}" autocomplete="off"></label> <button id="open" type="button">Show browser</button></div>
-  <p id="progress" hidden></p>
-  <section id="diagnosis" hidden aria-label="Test diagnosis">
-    <h2>Test diagnosis</h2><p id="journey"></p><ol id="checks"></ol>
-    <p id="observed" hidden></p><p id="tool-error" hidden></p>
-  </section>
-  <figure><img id="frame" alt="Customer browser screenshot" hidden><figcaption id="caption"></figcaption></figure>
-  <p id="notice" role="status"></p><button id="resume" hidden>Resume updates</button>
-  <section id="report" hidden>
-    <h2>What happened</h2><ul id="observations"></ul><p id="reason"></p>
-    <h2>Potential fixes</h2><ul id="fixes"></ul>
-  </section>
+  <figure aria-label="Runner browser">
+    <div class="screen"><img id="frame" alt="Customer browser screenshot" aria-describedby="caption" hidden></div>
+  </figure>
+  <div id="cards">
+    <section class="card" id="details" aria-label="Run and test diagnosis" tabindex="0">
+      <header><h1>Journey viewer</h1><span id="id"></span></header>
+      <p role="status"><span id="status">Connecting</span><span id="driver"></span></p>
+      <div id="choose" hidden><label>Run ID <input id="chosen" required pattern="[a-zA-Z0-9_\-]{1,100}" autocomplete="off"></label>
+        <button id="open" type="button">Show browser</button></div>
+      <p id="choose-error" role="alert" hidden></p>
+      <p id="progress" hidden></p>
+      <section id="diagnosis" hidden aria-label="Test diagnosis">
+        <h2>Test diagnosis</h2><p id="journey"></p><ol id="checks"></ol>
+        <p id="observed" hidden></p><p id="tool-error" hidden></p>
+      </section>
+    </section>
+    <section class="card" id="evidence" aria-label="Evidence and fixes" tabindex="0">
+      <h2>Evidence and fixes</h2>
+      <p id="caption"></p><p id="notice" role="status"></p>
+      <button id="resume" hidden>Resume updates</button>
+      <div id="report" hidden>
+        <h3>What happened</h3><ul id="observations"></ul><p id="reason"></p>
+        <h3>Potential fixes</h3><ul id="fixes"></ul>
+      </div>
+    </section>
+  </div>
 </main>
 <script>
 'use strict';
@@ -66,11 +92,13 @@ function request(method, params, timeout) {
   });
 }
 function showText(id, value) {
-  el(id).textContent = value || '';
+  if (el(id).textContent !== (value || '')) el(id).textContent = value || '';
   el(id).hidden = !value;
 }
 function list(id, values) {
-  el(id).replaceChildren(...(values || []).map(value => {
+  const items = values || [];
+  if (el(id).children.length === items.length && items.every((v,i) => el(id).children[i].textContent === v)) return;
+  el(id).replaceChildren(...items.map(value => {
     const item = document.createElement('li');
     item.textContent = value;
     return item;
@@ -87,16 +115,18 @@ function showState(state) {
   el('diagnosis').hidden = !checks.length;
   showText('journey', state.driveInstructions);
   const completed = new Set(state.completedChecks || Object.keys(state.passed || {}));
-  el('checks').replaceChildren(...checks.map(name => {
+  const rows = el('checks');
+  while (rows.children.length > checks.length) rows.lastElementChild.remove();
+  checks.forEach((name,index) => {
     let status = 'Pending';
     if (completed.has(name)) status = 'Passed';
     else if (state.firstFailed === name) status = 'Failed';
     else if (state.nextExpected === name && state.status === 'running') status = 'Checking';
-    const item = document.createElement('li');
-    item.dataset.check = status;
-    item.textContent = status + ' · ' + name;
-    return item;
-  }));
+    const item = rows.children[index] || rows.appendChild(document.createElement('li'));
+    if (item.dataset.check !== status) item.dataset.check = status;
+    const text = status + ' · ' + name;
+    if (item.textContent !== text) item.textContent = text;
+  });
   const comparison = state.comparison;
   const describe = value => value == null ? 'No visible result yet' : String(value);
   showText('observed', comparison && 'expected' in comparison && 'observed' in comparison
@@ -176,6 +206,7 @@ function reset() {
   generation++;
   clearTimeout(timer);
   runId = null;
+  delete document.querySelector('main').dataset.bound;
   terminalSnapshot = finalizing = false;
   stopped = true;
   failures = 0;
@@ -200,9 +231,12 @@ function bind(reply) {
   }
   if (expectedId && state.runId !== expectedId) return;
   el('choose').hidden = true;
+  showText('choose-error', '');
   if (runId !== state.runId) {
     reset();
     runId = state.runId;
+    document.querySelector('main').dataset.bound = 'true';
+    el('details').scrollTop = el('evidence').scrollTop = 0;
     until = Date.now() + 15 * 60 * 1000;
     stopped = false;
   }
@@ -238,7 +272,7 @@ el('open').addEventListener('click', async () => {
   if (!el('chosen').reportValidity()) return;
   const id = el('chosen').value.trim();
   expectedId = id;
-  showText('notice','Opening run…');
+  showText('choose-error','Opening run…');
   try {
     const reply = await request('tools/call',{name:'read_viewer_frame',arguments:{run_id:id}},24000);
     if (disposed || expectedId !== id) return;
@@ -246,7 +280,7 @@ el('open').addEventListener('click', async () => {
     const png = reply.content?.find(c => c.type === 'image' && c.mimeType === 'image/png');
     bind({...reply,_meta:{viewerPng:png?.data}});
   } catch (error) {
-    if (!disposed && expectedId === id) showText('notice',error.message);
+    if (!disposed && expectedId === id) showText('choose-error',error.message);
   }
 });
 function context(update) {
