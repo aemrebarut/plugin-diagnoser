@@ -1,0 +1,50 @@
+{
+  "runId": "885635df8beeb33c6c31ff2b75e7473b",
+  "scenario": "tasting-loops",
+  "status": "failed",
+  "source": "Independent host contract reviewer; imported terminal evidence",
+  "actors": [
+    "playwright"
+  ],
+  "watchUrl": "http://127.0.0.1:27185/watch/885635df8beeb33c6c31ff2b75e7473b",
+  "passed": {
+    "registered panel initialized": {
+      "uri": "ui://tasting-loops/index-2bbae67a86d0bafec32e9bd0f8b9a2018ea0d37412875877e2baa98aca4b1c88.html",
+      "sandbox": "allow-scripts",
+      "seq": 14
+    },
+    "Assistant received first batch plan": {
+      "seq": 30
+    }
+  },
+  "lastSuccessful": "Assistant received first batch plan",
+  "nextExpected": "first three visible names",
+  "firstFailed": "first three visible names",
+  "detail": "Assistant finished after nine-worker delegation failed. No taste.submitBatch call or first visible board was observed.",
+  "nativeChatGPTInvocation": "unverified",
+  "timelineUrl": "http://127.0.0.1:27185/watch/885635df8beeb33c6c31ff2b75e7473b/timeline",
+  "evidence": [
+    {
+      "label": "failed",
+      "url": "http://127.0.0.1:27185/watch/885635df8beeb33c6c31ff2b75e7473b/evidence/step-00.png"
+    }
+  ],
+  "failureReport": {
+    "runId": "885635df8beeb33c6c31ff2b75e7473b",
+    "whatHappened": [
+      "Last verified step: Assistant received first batch plan.",
+      "First unverified step: first three visible names.",
+      "Event 104 recorded an error for assistant.delegation.completed."
+    ],
+    "stopReason": "Assistant finished after nine-worker delegation failed. No taste.submitBatch call or first visible board was observed.",
+    "screenshot": {
+      "status": "at failure",
+      "url": "http://127.0.0.1:27185/watch/885635df8beeb33c6c31ff2b75e7473b/evidence/step-00.png"
+    },
+    "potentialFixes": [
+      "Inspect the failed worker response before retrying the batch.",
+      "If the provider reports rate limiting, lower worker concurrency and retry within the provider\u2019s limit."
+    ],
+    "timelineUrl": "http://127.0.0.1:27185/watch/885635df8beeb33c6c31ff2b75e7473b/timeline"
+  }
+}
