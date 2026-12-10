@@ -11,13 +11,13 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, ImageContent, ToolAnnotations
+from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 mcp = MCPServer("plugin-journey-tester", version="0.1.0")
 
@@ -92,10 +92,21 @@ def drive_run(
     return service(path_for(run_id) + "/drive", "POST", {"driver": driver})
 
 
-@mcp.tool(meta=VIEW_TOOL)
-def run_results(run_id: str) -> dict[str, Any]:
-    """Read status, actual driver attribution, ordered checks, timeline and screenshots."""
-    return service(path_for(run_id))
+@mcp.tool(title="Show test results and browser", meta=VIEW_TOOL)
+def run_results(run_id: str) -> Annotated[CallToolResult, dict[str, Any]]:
+    """Show the runner in the inline viewer. For a finished test, display its attached screenshot with the result. The watch link is optional."""
+    run = service(path_for(run_id))
+    if run.get("runId") != run_id:
+        raise ValueError("Tester returned a different run ID")
+    content = [TextContent(type="text", text=json.dumps(run))]
+    if run["status"] in TERMINAL:
+        shot = recorded_frame(run, "/watch/" + run_id)
+        if shot:
+            try:
+                content.append(png_content(read_png(shot[0])))
+            except (OSError, ValueError):
+                pass  # The result remains available if its screenshot was removed.
+    return CallToolResult(content=content, structuredContent=run)
 
 
 @mcp.tool()
@@ -114,6 +125,10 @@ def read_png(path):
     if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > MAX_FRAME_BYTES:
         raise ValueError("Invalid or oversized frame")
     return data
+
+
+def png_content(data):
+    return ImageContent(type="image", mimeType="image/png", data=base64.b64encode(data).decode("ascii"))
 
 
 def recorded_frame(run, prefix):
@@ -186,13 +201,7 @@ def read_viewer_frame(run_id: str) -> CallToolResult:
     content = []
     if image is not None:
         frame["sha256"] = hashlib.sha256(image).hexdigest()
-        content.append(
-            ImageContent(
-                type="image",
-                mimeType="image/png",
-                data=base64.b64encode(image).decode("ascii"),
-            )
-        )
+        content.append(png_content(image))
     state = {
         k: run.get(k)
         for k in (
