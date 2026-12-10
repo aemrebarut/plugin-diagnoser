@@ -348,6 +348,7 @@ body:not(:has(#panel[data-published="true"])) .run-navigation a[href="#panel"] {
   text-decoration: none;
 }
 .run-navigation a:hover, .run-navigation a:focus-visible { background: var(--subtle); color: var(--text); }
+body[data-panel-layout="inline"] .plugin-pane { max-height: 100%; }
 /* The iframe stays inside the transcript. The workbench is its containing block when docked. */
 @media (min-width: 761px) {
   body[data-panel-layout="side"] .chat-pane {
@@ -449,4 +450,15 @@ body:not(:has(#panel[data-published="true"])) .run-navigation a[href="#panel"] {
 .turn-commentary { margin: 0 0 .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 760px) and (min-height: 401px) {
   .activity-bar { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 2; background: white; border-radius: 8px; }
+}
+
+
+@media (max-width: 760px) {
+  body[data-panel-layout="inline"] .chat-pane {
+    height: max(18rem, calc(100dvh - 10rem - env(safe-area-inset-bottom)));
+  }
+  body[data-panel-layout="inline"] .messages { flex: 1 1 0; min-height: 0; overflow: auto; }
+  body[data-panel-layout="inline"] .composer,
+  body[data-panel-layout="inline"] .activity-bar { position: static; width: 100%; }
+  body[data-panel-layout="inline"] .workspace { padding-bottom: env(safe-area-inset-bottom); }
 }

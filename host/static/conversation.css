@@ -1,0 +1,52 @@
+/* The conversation is the main surface. Technical details open on demand. */
+:root {
+  --text: #18202b;
+  --secondary: #586474;
+  --rule: #e2e7ee;
+  --subtle: #f5f8fc;
+  --focus: #346ca1;
+}
+.app-header { min-height: 48px; padding: 5px clamp(16px, 3vw, 48px); justify-content: space-between; background: #fff; }
+.conversation-heading { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.product-name { font-size: .92rem; font-weight: 680; color: #1b3555; }
+.app-header h1 { margin: 0; font-size: .98rem; font-weight: 620; }
+.session-actions { display: flex; align-items: center; gap: 16px; }
+.session-actions a, .run-context a { font-size: .8rem; color: var(--secondary); }
+.workspace { width: min(100% - 40px, 1520px); padding: 0; }
+.workbench { --pane-height: calc(100dvh - 76px); margin: 12px 0 16px; }
+.chat-pane { width: min(100%, 780px); }
+.messages { padding: 14px 8px 24px; }
+.message { margin-bottom: 22px; }
+.message[data-role="user"] { max-width: min(80%, 58ch); }
+.message[data-role="user"] .message-content { color: #142d4e; background: #e8f2fd; padding: 10px 16px; border-radius: 18px; }
+.message-role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.message-content { line-height: 1.55; }
+.turn-activity > summary { font-weight: 550; }
+.plugin-pane { border-color: var(--rule); background: white; }
+.plugin-pane .pane-header { background: white; padding: 4px 12px; }
+#scenario { font: inherit; color: var(--text); border: 0; padding: 0; }
+.composer {
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  align-items: end; min-height: 84px; margin: 4px 0 0;
+  padding: 8px 10px; border: 1px solid #dde3eb; border-radius: 19px;
+  box-shadow: 0 3px 14px rgb(24 48 76 / 6%); background: white;
+}
+.composer textarea { align-self: start; width: 100%; padding: 7px; min-height: 44px; }
+.composer button { background: #305678; width: 36px; height: 36px; }
+.run-footer { display: block; border: 0; }
+.timeline-pane { padding: 0 8px; }
+.timeline-pane:not([open]) { display: none; }
+.run-context { padding: 4px 6px 14px; }
+.run-context .run-id { padding: 0; border: 0; }
+.run-navigation:not(:focus-within) { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+@media (max-width: 760px) {
+  .app-header { flex-wrap: nowrap; }
+  .conversation-heading { flex-direction: column; gap: 0; }
+  .app-header h1 { font-size: .8rem; color: var(--secondary); }
+  .workspace { width: calc(100% - 24px); }
+  .workbench { margin-block: 4px 10px; }
+  body[data-panel-layout="inline"] .chat-pane { height: calc(100dvh - 66px - env(safe-area-inset-bottom)); }
+  .composer { min-height: 68px; }
+  .plugin-pane .pane-header { display: flex; flex-wrap: wrap; }
+  .run-context .run-id { width: auto; }
+}

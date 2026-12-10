@@ -1,23 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plugin Diagnoser · Run workspace</title><link rel="stylesheet" href="/static/mock.css">
+<title>Plugin Diagnoser · Run workspace</title><link rel="stylesheet" href="/static/mock.css"><link rel="stylesheet" href="/static/conversation.css">
 <script src="/static/host.js" defer></script></head>
 <body data-panel-layout="inline">
 <header class="app-header">
-  <div class="brand">Plugin Diagnoser</div>
-  <span class="run-id" id="run-id"></span>
-  <span class="status" id="status" role="status"></span>
+  <div class="conversation-heading"><strong class="product-name">Plugin Diagnoser</strong><h1 id="topic">Conversation</h1></div>
+  <div class="session-actions"><span class="status" id="status" role="status"></span><a href="#timeline">Run details</a></div>
 </header>
 <main class="workspace">
   <nav class="run-navigation" aria-label="Run sections"><a href="#conversation">Conversation</a><a href="#panel">Panel</a><a href="#timeline">Timeline</a></nav>
   <div class="workbench">
-    <section class="chat-pane" id="conversation" tabindex="-1" aria-labelledby="request">
-      <header class="run-header"><span class="eyebrow">Conversation</span><h1 id="request">Loading run…</h1></header>
+    <section class="chat-pane" id="conversation" tabindex="-1" aria-labelledby="topic">
       <div class="messages" id="messages" tabindex="0" role="log" aria-label="Conversation">
         <p class="empty-state">Send a message to start the conversation.</p>
         <section class="plugin-pane" id="panel" tabindex="-1" aria-labelledby="panel-heading">
           <header class="pane-header">
-            <h2 id="panel-heading">Plugin panel</h2><span id="scenario"></span>
+            <h2 id="panel-heading"><span id="scenario">Plugin</span></h2>
             <span class="status" id="panel-status"></span>
             <button id="panel-layout-toggle" type="button" aria-controls="panel">Open in side pane</button>
           </header>
@@ -28,8 +26,7 @@
     </section>
   </div>
   <div class="run-footer">
-    <details class="timeline-pane" id="timeline" tabindex="-1"><summary class="pane-header"><h2>Run timeline</h2><span id="event-count"></span></summary><ol class="event-list" id="events" tabindex="0" aria-label="Run events"></ol></details>
-    <a id="latest-event" href="#timeline">Run timeline</a>
+    <details class="timeline-pane" id="timeline" tabindex="-1"><summary class="pane-header"><h2>Run timeline</h2><span id="event-count"></span></summary><div class="run-context"><p id="request"></p><span class="run-id" id="run-id"></span> · <a id="latest-event" href="#timeline">Latest event</a></div><ol class="event-list" id="events" tabindex="0" aria-label="Run events"></ol></details>
   </div>
   <p id="error" role="alert" hidden></p>
 </main></body></html>

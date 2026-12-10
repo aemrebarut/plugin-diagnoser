@@ -160,6 +160,15 @@ function deliver(panel) {
     if (reportsNotifications) api("/notified", {revision: model.revision}).catch(e => showError(e.message));
   }
 }
+function revealInlinePanel() {
+  if (document.body.dataset.panelLayout !== "inline") return;
+  const transcript = el("messages");
+  const panel = el("panel");
+  const windowBox = transcript.getBoundingClientRect();
+  const widgetBox = panel.getBoundingClientRect();
+  if (widgetBox.bottom > windowBox.bottom) transcript.scrollTop += widgetBox.bottom - windowBox.bottom;
+  else if (widgetBox.top < windowBox.top) transcript.scrollTop += widgetBox.top - windowBox.top;
+}
 function mount(model) {
   el("panel").dataset.published = "true";
   if (active?.model.uri === model.uri) {
@@ -182,6 +191,7 @@ function mount(model) {
   el("panel-empty").hidden = true;
   badge("panel-status", "Connecting", "loading");
   document.querySelector(".panel-body").append(frame);
+  revealInlinePanel();
   panel.timeout = setTimeout(() => {
     if (active === panel && panel.phase !== "ready") {
       badge("panel-status", "Handshake timed out", "failed");
@@ -227,7 +237,9 @@ async function poll() {
   try {
     const state = await api("/state?after=" + cursor);
     el("request").textContent = state.request;
-    el("scenario").textContent = state.scenario;
+    const title = state.scenario.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    el("topic").textContent = title;
+    el("scenario").textContent = title;
     el("run-id").textContent = "Run " + state.runId;
     document.title = "Plugin Diagnoser · " + state.runId.slice(0, 8);
     badge("status", state.handoffOnly ? "Handoff probe" : {ready: "Ready for input", failed: "Failed", responding: "Responding"}[state.state],
@@ -258,7 +270,10 @@ function setPanelLayout(side) {
 }
 if (layoutToggle) {
   setPanelLayout(false);
-  layoutToggle.addEventListener("click", () => setPanelLayout(document.body.dataset.panelLayout !== "side"));
+  layoutToggle.addEventListener("click", () => {
+    setPanelLayout(document.body.dataset.panelLayout !== "side");
+    revealInlinePanel();
+  });
 }
 const form = document.querySelector(".composer");
 const composer = form.querySelector("textarea");

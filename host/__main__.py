@@ -86,9 +86,9 @@ def make_app(args):
         name = request.match_info["file"]
         if name == "host.js":
             return web.Response(body=script, content_type="text/javascript")
-        if name != "mock.css":
+        if name not in {"mock.css", "conversation.css"}:
             raise web.HTTPNotFound()
-        path = args.stylesheet or STATIC / name
+        path = (args.stylesheet if name == "mock.css" else None) or STATIC / name
         if not path.is_file():
             raise web.HTTPNotFound()
         return web.Response(body=path.read_bytes(), content_type="text/css")
@@ -103,9 +103,18 @@ def make_app(args):
         rows = []
         for event in run.events[after:]:
             data = event["data"]
-            rows.append({**event, "data": {key: data[key] for key in
-                         ("role", "content", "source", "method", "name", "caller", "message", "isError", "uri", "userMessageSeq")
-                         if key in data}})
+            keys = ("role", "content", "source", "method", "name", "caller", "message", "isError", "uri", "userMessageSeq")
+            details = {key: data[key] for key in keys if key in data}
+            if event["kind"] == "assistant.commentary":
+                details["text"] = data["text"]
+            elif event["kind"].startswith("assistant.delegation."):
+                details.update({key: data[key] for key in ("count", "ok") if key in data})
+            elif data.get("caller") == "assistant" and event["kind"].startswith("tool."):
+                details.update({key: data[key] for key in ("arguments", "callSeq") if key in data})
+                if "result" in data:
+                    result = data["result"]
+                    details["result"] = {key: result[key] for key in ("content", "structuredContent") if key in result}
+            rows.append({**event, "data": details})
         # Reopening a page restores its most recent view. A mounted page receives every
         # publication since its cursor, even when two tool calls finish between polls.
         panels = [p for p in run.panels if p["revision"] > after] if after else run.panels[-1:]
