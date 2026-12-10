@@ -1,6 +1,6 @@
 {
   "name": "plugin-journey-tester",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Drive and observe a customer journey against an isolated plugin host.",
   "interface": {
     "displayName": "Plugin Journey Tester",
