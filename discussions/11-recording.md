@@ -13,7 +13,9 @@
 
 Use OpenAI’s MIT-licensed **Call Server Tool** dice roller first. It gives the audience a one-click expectation: a six-sided die should be labeled d6. Run the same customer journey against the unmodified app and a copy with one deliberate label change. The broken copy still requests a six-sided roll, but the widget displays d20. The report pinpoints the label and includes the screenshot and a suggested fix. The customer driver is Playwright. A real Codex model opens the plugin in the mock. [Upstream and patch](../examples/openai-dice/README.md) · [Paired evidence](../tester/evidence/openai-dice-pair.json)
 
-1. In ChatGPT, ask: **“Use Plugin Diagnoser to test scenario `openai-dice` with Playwright. Open the dice roller, roll a six-sided die, and check that the result says d6. Show the runner using open_viewer.”**
+1. In ChatGPT, ask: **“Use Plugin Diagnoser to test scenario `openai-dice` with Playwright. Set the run request to “Open the dice roller so I can roll a six-sided die.” Press Roll and check that the visible result says d6. Show the runner using open_viewer.”**
+The Playwright driver sends the run request as the customer’s first chat message. Put the customer’s words there. The selected plan checks the visible d6 label. A numeric result such as 4 can be in range even when that label is wrong.
+
 2. Follow up: **“Run that same test on `openai-dice-broken`. Show me the first failed check, its screenshot, and a potential fix.”**
 3. If the native conversation still shows a gray placeholder, switch to the same-run watch page in Chrome for the visual portion. Explain that the plugin returned the evidence and Chrome is displaying the runner. Keep Tasting Loops as the longer example if time allows.
 
