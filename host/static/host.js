@@ -30,6 +30,8 @@ async function api(path, payload) {
 }
 function drawEvent(event) {
   const d = event.data;
+  const panel = el("panel");
+  if (event.kind === "widget.published") panel.dataset.published = "true";
   if (event.kind === "chat.message") {
     const log = el("messages");
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
@@ -40,8 +42,14 @@ function drawEvent(event) {
                node("p", "message-content", d.content));
     row.dataset.seq = event.seq;
     const parent = Number.isSafeInteger(d.userMessageSeq) && log.querySelector('[data-seq="' + d.userMessageSeq + '"]');
-    if (parent) parent.after(row);
-    else log.append(row);
+    if (parent) {
+      const anchor = parent.nextElementSibling === panel && panel.dataset.published ? panel : parent;
+      anchor.after(row);
+    } else if (panel.parentElement === log && !panel.dataset.published) {
+      panel.before(row);
+    } else {
+      log.append(row);
+    }
     if (follow) log.scrollTop = log.scrollHeight;
   }
   const detail = [d.caller, d.method || d.name || d.message || d.uri || d.source, d.isError ? "Failed" : ""].filter(Boolean).join(" · ");
@@ -71,6 +79,7 @@ function deliver(panel) {
   }
 }
 function mount(model) {
+  el("panel").dataset.published = "true";
   if (active?.model.uri === model.uri) {
     active.model = model;
     active.queue.push(model);
@@ -160,6 +169,15 @@ for (const link of document.querySelectorAll('a[href="#timeline"]')) {
   });
 }
 if (location.hash === "#timeline") el("timeline").open = true;
+const layoutToggle = el("panel-layout-toggle");
+function setPanelLayout(side) {
+  document.body.dataset.panelLayout = side ? "side" : "inline";
+  layoutToggle.textContent = side ? "Return to chat" : "Open in side pane";
+}
+if (layoutToggle) {
+  setPanelLayout(false);
+  layoutToggle.addEventListener("click", () => setPanelLayout(document.body.dataset.panelLayout !== "side"));
+}
 const form = document.querySelector(".composer");
 const composer = form.querySelector("textarea");
 const send = form.querySelector("button");
