@@ -146,7 +146,10 @@ function drawEvent(event) {
   el("event-count").textContent = event.seq + " events";
   if (["assistant.error", "widget.error", "target.error", "bridge.error", "bridge.unsupported"].includes(event.kind)) {
     if (event.kind === "widget.error") badge("panel-status", "Panel error", "failed");
-    showError(d.message || "Unsupported host method: " + d.method);
+    // Older run histories contain resize hints classified as unsupported.
+    if (event.kind !== "bridge.unsupported" || d.method !== "ui/notifications/size-changed") {
+      showError(d.message || "Unsupported host method: " + d.method);
+    }
   }
 }
 function post(panel, data) {
@@ -181,6 +184,7 @@ function mount(model) {
     clearTimeout(active.timeout);
     active.frame.remove();
   }
+  delete el("panel").dataset.contentHeight;
   const frame = document.createElement("iframe");
   frame.dataset.testid = "widget";
   frame.title = "Connected plugin panel";
@@ -205,6 +209,14 @@ window.addEventListener("message", async event => {
   if (!panel || event.source !== panel.frame.contentWindow || event.origin !== "null" ||
       msg?.jsonrpc !== "2.0" || typeof msg.method !== "string") return;
   const hasId = typeof msg.id === "string" || Number.isSafeInteger(msg.id);
+  if (!hasId && msg.method === "ui/notifications/size-changed") {
+    const height = msg.params?.height;
+    if (Number.isFinite(height) && height > 0) {
+      el("panel").style.setProperty("--widget-content-height", Math.ceil(height) + "px");
+      el("panel").dataset.contentHeight = "true";
+    }
+    return;
+  }
   try {
     if (msg.method === "ui/initialize" && hasId && panel.phase === "opening") {
       panel.phase = "initializing";

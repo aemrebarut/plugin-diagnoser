@@ -16,12 +16,17 @@
 .workbench { --pane-height: calc(100dvh - 76px); margin: 12px 0 16px; }
 .chat-pane { width: min(100%, 780px); }
 .messages { padding: 14px 8px 24px; }
-.message { margin-bottom: 22px; }
+.message { position: relative; margin-bottom: 22px; }
 .message[data-role="user"] { max-width: min(80%, 58ch); }
 .message[data-role="user"] .message-content { color: #142d4e; background: #e8f2fd; padding: 10px 16px; border-radius: 18px; }
 .message-role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .message-content { line-height: 1.55; }
 .turn-activity > summary { font-weight: 550; }
+body[data-panel-layout="inline"] .plugin-pane[data-content-height] { height: auto; }
+body[data-panel-layout="inline"] .plugin-pane[data-content-height] .panel-body {
+  flex: none;
+  height: clamp(100px, var(--widget-content-height), 60dvh);
+}
 .plugin-pane { border-color: var(--rule); background: white; }
 .plugin-pane .pane-header { background: white; padding: 4px 12px; }
 #scenario { font: inherit; color: var(--text); border: 0; padding: 0; }

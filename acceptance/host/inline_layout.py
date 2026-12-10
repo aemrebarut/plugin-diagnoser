@@ -66,7 +66,20 @@ def exercise(browser, width, height):
                 expect(draft).to_have_value("kept")
             else:
                 draft.fill("kept")
-        print(f"{width}×{height}: widget above composer before and after docking, draft retained")
+        events.append({"seq": 5, "kind": "bridge.unsupported", "data": {"method": "ui/notifications/size-changed"}})
+        draft.evaluate("""el => el.ownerDocument.defaultView.parent.postMessage({
+            jsonrpc: "2.0", method: "ui/notifications/size-changed", params: {height: 180}
+        }, "*")""")
+        expect(page.locator(".panel-body")).to_have_css("height", "180px")
+        expect(page.locator("#event-count")).to_have_text("5 events")
+        expect(page.locator("#error")).to_be_hidden()
+        for i in range(6, 26):
+            events.append({"seq": i, "kind": "chat.message", "data": {"role": "user", "content": "Another follow-up."}})
+        expect(page.locator("#event-count")).to_have_text("25 events")
+        assert page.evaluate("document.body.scrollHeight <= Math.max(innerHeight, document.body.offsetHeight) + 1")
+        events.append({"seq": 26, "kind": "bridge.unsupported", "data": {"method": "ui/unknown"}})
+        expect(page.locator("#error")).to_have_text("Unsupported host method: ui/unknown")
+        print(f"{width}×{height}: inline/docked layout, resize notification, document bounds, real errors")
     finally:
         page.close()
 
