@@ -5,10 +5,10 @@
   },
   "plugins": [
     {
-      "name": "plugin-journey-tester",
+      "name": "plugin-diagnoser-plugin",
       "source": {
         "source": "local",
-        "path": "./plugin-journey-tester"
+        "path": "./plugin-diagnoser-plugin"
       },
       "policy": {
         "installation": "AVAILABLE",

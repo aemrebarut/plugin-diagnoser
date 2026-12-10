@@ -9,7 +9,7 @@ import tempfile
 from zipfile import ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = "plugin-journey-tester"
+PLUGIN = "plugin-diagnoser-plugin"
 PACKAGE = f"tester/{PLUGIN}"
 OUTPUT = ROOT / "runs" / "packages" / f"{PLUGIN}.zip"
 URL = "http://127.0.0.1:8879/mcp"

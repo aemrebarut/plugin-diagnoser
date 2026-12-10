@@ -2,7 +2,7 @@
 
 The creator starts with a request in ChatGPT. If their plugin and journey are already configured, run the test there. Use this guide when a local coding agent needs to connect the plugin or add a new check. Run commands from the repository root.
 
-The creator supplies a plugin repository or test MCP URL and a journey with an observable outcome. The **local coding agent** owns the remaining setup. Start with the dice control below if you want a known pass and a known failure; for an existing target, complete the environment setup, skip the dice build, then follow [Bring your own plugin](#bring-your-own-plugin).
+For first-time setup, use the repository or test MCP URL and the outcome the creator described. The coding agent handles the remaining setup. Start with the dice control below if you want a known pass and a known failure; for an existing target, complete the environment setup, skip the dice build, then follow [Bring your own plugin](#bring-your-own-plugin).
 
 | Component | Responsibility |
 | --- | --- |
@@ -110,7 +110,7 @@ start_variant openai-dice-broken "$BAD_TARGET" "$BAD_HOST"
 pids+=("$!")
 wait_port "$TESTER"
 PD_TESTER_URL="http://127.0.0.1:$TESTER" "$demo/outer/bin/python" \
-  tester/plugin-journey-tester/server.py --http-port "$OUTER" >"$demo/outer.log" 2>&1 &
+  tester/plugin-diagnoser-plugin/server.py --http-port "$OUTER" >"$demo/outer.log" 2>&1 &
 pids+=("$!")
 wait_port "$OUTER"
 printf 'Tester: http://127.0.0.1:%s\nOuter MCP: http://127.0.0.1:%s/mcp\n' "$TESTER" "$OUTER"
@@ -197,7 +197,7 @@ The [dice plan](../examples/openai-dice/openai-dice.plan.json) uses `afterClick`
 
 ```bash
 PD_TESTER_URL=http://127.0.0.1:24761 runs/creator-demo/outer/bin/python \
-  tester/plugin-journey-tester/server.py --http-port 24762
+  tester/plugin-diagnoser-plugin/server.py --http-port 24762
 ```
 
 Send the custom plan's `scenario` and `request` to the tester. Poll the result until it reaches a terminal status; use the same run ID for evidence and cleanup. To serve several hosts from one tester, use repeatable `--route HOST_ORIGIN PLAN_PATH` as in section 2. A single tester restart is sufficient to register changed routes; provision another tester on free ports if one is in active use.
@@ -278,6 +278,6 @@ done
 
 ## Verification and project history
 
-The [verification record](../onboarding/creator-verification.md) lists exactly which commands and outcomes were checked from a fresh public clone and what still needs a native test. [Bundled agent skill](../tester/plugin-journey-tester/skills/creator-onboarding/SKILL.md)
+The [verification record](../onboarding/creator-verification.md) lists exactly which commands and outcomes were checked from a fresh public clone and what still needs a native test. [Bundled agent skill](../tester/plugin-diagnoser-plugin/skills/creator-onboarding/SKILL.md)
 
 Plugin Diagnoser began at the **December 2026 Built for ChatGPT hackathon** while debugging Tasting Loops: a saved ranking and a visible next board needed separate evidence. The demo uses OpenAI's MIT-licensed **Call Server Tool** example with an isolated, intentionally faulty copy. [Original project brief](../discussions/03-what-we-need-to-build.md) · [Tasting Loops journey](../tester/evidence/naming.json) · [Dice source and license](../examples/openai-dice/README.md)

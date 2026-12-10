@@ -1,9 +1,9 @@
 {
-  "name": "plugin-journey-tester",
-  "version": "0.1.7",
+  "name": "plugin-diagnoser-plugin",
+  "version": "0.1.8",
   "description": "Test a creator's MCP widget in an isolated browser and return its run ID, checks, screenshots and failure evidence.",
   "interface": {
-    "displayName": "Plugin Journey Tester",
+    "displayName": "Plugin Diagnoser",
     "shortDescription": "Test a plugin journey",
     "category": "Developer Tools",
     "developerName": "Plugin Diagnoser",

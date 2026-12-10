@@ -1,6 +1,6 @@
 ---
 name: test-with-computer-use
-description: Run or troubleshoot a Plugin Journey Tester browser check with ChatGPT desktop Computer Use or the API driver. Use when locating the disposable Chrome window, distinguishing it from the watch page, or verifying who performed a test action.
+description: Run or troubleshoot a Plugin Diagnoser browser check with ChatGPT desktop Computer Use or the API driver. Use when locating the disposable Chrome window, distinguishing it from the watch page, or verifying who performed a test action.
 ---
 
 # Test a plugin with Computer Use

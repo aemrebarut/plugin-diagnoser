@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 368" role="img" aria-labelledby="title desc">
+<title id="title">How Plugin Diagnoser tests a customer interaction</title>
+<desc id="desc">You describe an issue in your ChatGPT conversation. Plugin Diagnoser operates a separate browser session as the customer. The mock hosts a real assistant and the actual plugin interface, both connected to the plugin server. Screenshots and a diagnosis return to your conversation.</desc>
+<defs>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 8 4 0 8Z" fill="#63728b"/></marker>
+  <style>text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;fill:#192b43}.title{font-size:17px;font-weight:650}.body{font-size:14px;fill:#354864}.link{font-size:14px;fill:#364963}.arrow{fill:none;stroke:#63728b;stroke-width:1.5;marker-end:url(#arrow)}</style>
+</defs>
+<rect x="1" y="1" width="758" height="366" rx="18" fill="#f5f7fb" stroke="#d0d9e5"/>
+<g>
+  <rect x="22" y="22" width="218" height="80" rx="11" fill="#fff" stroke="#b8c6d8"/>
+  <text class="title" x="38" y="54">Your ChatGPT chat</text>
+  <text class="body" x="38" y="80">Describe the customer’s issue</text>
+  <rect x="506" y="22" width="232" height="80" rx="11" fill="#e3edf9" stroke="#a4b9d5"/>
+  <text class="title" x="522" y="54">Plugin Diagnoser</text>
+  <text class="body" x="522" y="80">Runs the test as a customer</text>
+  <text class="link" x="373" y="37" text-anchor="middle">Test request</text>
+  <path class="arrow" d="M250 47 H496"/>
+  <path class="arrow" d="M496 72 H250"/>
+  <text class="link" x="373" y="94" text-anchor="middle">Live view and diagnosis</text>
+</g>
+<path class="arrow" d="M624 103 V149"/>
+<text class="link" x="609" y="131" text-anchor="end">Types, clicks, observes</text>
+<g>
+  <rect x="22" y="151" width="716" height="125" rx="11" fill="#fff" stroke="#9bbdb6"/>
+  <path d="M22 190 H738" stroke="#c7dcd6"/>
+  <circle cx="39" cy="170" r="3" fill="#99b6ad"/><circle cx="49" cy="170" r="3" fill="#99b6ad"/><circle cx="59" cy="170" r="3" fill="#99b6ad"/>
+  <text class="title" x="76" y="176">Browser running the ChatGPT mock</text>
+  <text class="title" x="39" y="220">Real assistant</text>
+  <text class="body" x="39" y="246">Responds to messages and follow-ups</text>
+  <path d="M378 203 v58" stroke="#d0dcd9"/>
+  <text class="title" x="400" y="220">Your plugin’s actual panel</text>
+  <text class="body" x="400" y="246">Receives clicks and shows the result</text>
+</g>
+<path class="arrow" d="M169 277 V324 H265"/>
+<path class="arrow" d="M596 277 V324 H495"/>
+<rect x="268" y="300" width="224" height="47" rx="9" fill="#e9efe8" stroke="#b1c3ae"/>
+<text class="title" x="380" y="329" text-anchor="middle">Your plugin’s MCP server</text>
+</svg>

@@ -34,7 +34,7 @@ frame.src='/widget';
 async def check(browser, width):
     page = await browser.new_page(viewport={"width": width, "height": 740})
     await page.route("http://mock.test/", lambda r: r.fulfill(body=SHELL, content_type="text/html"))
-    html = (ROOT / "tester/plugin-journey-tester/live-view.html").read_text()
+    html = (ROOT / "tester/plugin-diagnoser-plugin/live-view.html").read_text()
     await page.route("http://mock.test/widget", lambda r: r.fulfill(body=html, content_type="text/html"))
     await page.goto("http://mock.test/")
     await page.wait_for_function("window.ready")

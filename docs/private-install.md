@@ -20,22 +20,22 @@ uv run --python 3.12 --with-requirements tester/requirements.txt python tester/s
 
 ```sh
 # Terminal 3 · the outer MCP server to connect to ChatGPT
-uv run --python 3.12 --script tester/plugin-journey-tester/server.py --http-port 8879
+uv run --python 3.12 --script tester/plugin-diagnoser-plugin/server.py --http-port 8879
 ```
 
 The packed `server.py` can replace the script path in terminal 3. Both manifests point to `http://127.0.0.1:8879/mcp` for same-machine clients. The service listens on port 8878 and keeps evidence under `runs/tester/<runId>/`.
 
 ## 2. Connect in private ChatGPT and install the skills
 
-1. In Platform tunnel settings, select or create a dedicated Secure MCP Tunnel associated with the intended ChatGPT workspace. On the demo machine, use the official `tunnel-client` quickstart to configure an **HTTP MCP** profile named `plugin-journey-tester`. Use the actual tunnel ID and set `--mcp-server-url http://127.0.0.1:8879/mcp`. Supply the restricted runtime key via the client environment. Port 8879 is the tester MCP endpoint; keep the browser service, CDP port, host and target credentials private. [Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
-2. Run `tunnel-client doctor --profile plugin-journey-tester --explain`, then leave `tunnel-client run --profile plugin-journey-tester` running. In ChatGPT web, open **Plugins → + → Add custom MCP server**, name it **Plugin Journey Tester**, choose **Tunnel** and select that same tunnel. The shipped loopback server has no separate application login, so select **No authentication** for that private connection if your workspace permits it. Create the private plugin, install it, refresh its tools, and select it with `@` in a fresh chat. The loopback URL in the ZIP is for the machine running the server; no public URL or app ID is needed here. [Custom MCP connection](https://developers.openai.com/api/docs/guides/custom-mcp-server)
+1. In Platform tunnel settings, select or create a dedicated Secure MCP Tunnel associated with the intended ChatGPT workspace. On the demo machine, use the official `tunnel-client` quickstart to configure an **HTTP MCP** profile named `plugin-diagnoser-plugin`. Use the actual tunnel ID and set `--mcp-server-url http://127.0.0.1:8879/mcp`. Supply the restricted runtime key via the client environment. Port 8879 is the tester MCP endpoint; keep the browser service, CDP port, host and target credentials private. [Secure MCP Tunnel setup](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels)
+2. Run `tunnel-client doctor --profile plugin-diagnoser-plugin --explain`, then leave `tunnel-client run --profile plugin-diagnoser-plugin` running. In ChatGPT web, open **Plugins → + → Add custom MCP server**, name it **Plugin Diagnoser**, choose **Tunnel** and select that same tunnel. The shipped loopback server has no separate application login, so select **No authentication** for that private connection if your workspace permits it. Create the private plugin, install it, refresh its tools, and select it with `@` in a fresh chat. The loopback URL in the ZIP is for the machine running the server; no public URL or app ID is needed here. [Custom MCP connection](https://developers.openai.com/api/docs/guides/custom-mcp-server)
 3. For personal use, extract the ZIP locally. Under **Plugins → Skills → Add → Upload from your computer**, install each workflow from its own `skills/<name>/SKILL.md`: **creator-onboarding** and **test-with-computer-use**. Confirm both under Installed. If your workspace attaches skills to the private plugin instead, its authorized editor can add those same two skills to the existing plugin. Connecting the MCP server alone discovers tools; skill installation is a separate check. [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) · [Editing a private plugin](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt)
 
-For **local Codex** instead, use the checkout's marketplace. Run `codex plugin marketplace add "$PWD/tester"`, then `codex plugin add plugin-journey-tester@plugin-diagnoser-local`. Start a new session. That source includes both skills and uses the same-machine MCP connection.
+For **local Codex** instead, use the checkout's marketplace. Run `codex plugin marketplace add "$PWD/tester"`, then `codex plugin add plugin-diagnoser-plugin@plugin-diagnoser-local`. Start a new session. That source includes both skills and uses the same-machine MCP connection.
 
 ## 3. Show one run
 
-> Use Plugin Journey Tester to create a handoff run, immediately open its Run viewer here, drive it with Playwright, and show the result. Tell me the unique phrase and the run ID.
+> Use Plugin Diagnoser to create a handoff run, immediately open its Run viewer here, drive it with Playwright, and show the result. Tell me the unique phrase and the run ID.
 
 | Model-facing tool | Demo action |
 | --- | --- |

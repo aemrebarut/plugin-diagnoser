@@ -1,1 +1,1 @@
-../../tester/plugin-journey-tester/skills/creator-onboarding/SKILL.md
+../../tester/plugin-diagnoser-plugin/skills/creator-onboarding/SKILL.md

@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-mcp = MCPServer("plugin-journey-tester", version="0.1.0", instructions=(
+mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.8", instructions=(
     "For an ordinary request to test a plugin, first call create_run with the user's original "
     "request and no scenario to discover configured journeys. A needs_journey result creates nothing. "
     "Use the conversation to match BOTH the plugin and every requested action and outcome to the "

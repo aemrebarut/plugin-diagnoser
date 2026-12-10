@@ -1,4 +1,4 @@
-# Plugin Journey Tester
+# Plugin Diagnoser
 
 The outer plugin takes the creator's journey, asks the local host for a run, and opens its URL in a fresh Chromium profile. The watch link shows screenshots of that exact page. Opening it, reconnecting MCP or polling results does not open a second customer session. The target MCP connection, credentials, responding agent and widget bridge belong to the host. Use an isolated target or disposable test account for each run.
 
@@ -13,9 +13,9 @@ tester/.venv/bin/python tester/service.py --host-url http://127.0.0.1:8876 --por
 ```
 
 ```sh
-uv run --script tester/plugin-journey-tester/server.py --http-port 8879
+uv run --script tester/plugin-diagnoser-plugin/server.py --http-port 8879
 codex plugin marketplace add "$PWD/tester"
-codex plugin add plugin-journey-tester@plugin-diagnoser-local
+codex plugin add plugin-diagnoser-plugin@plugin-diagnoser-local
 codex plugin list -m plugin-diagnoser-local --json
 ```
 

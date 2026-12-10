@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "plugin-journey-tester": {
+    "plugin-diagnoser-plugin": {
       "url": "http://127.0.0.1:8879/mcp",
       "type": "streamable-http"
     }
