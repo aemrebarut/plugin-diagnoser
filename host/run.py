@@ -107,10 +107,15 @@ class Run:
                 if not isinstance(uri, str) or not uri.startswith("ui://"):
                     raise ValueError("Expected a registered ui:// resource")
                 if uri not in self.resources:
-                    resource = await self.target.read(uri)
-                    if not isinstance(resource, str) or not resource.strip():
+                    if hasattr(self.target, "read_widget"):
+                        resource = await self.target.read_widget(uri)
+                    else:
+                        resource = {"html": await self.target.read(uri), "meta": {}}
+                    html = resource["html"]
+                    if not isinstance(html, str) or not html.strip():
                         raise ValueError("Resource returned empty HTML")
-                    self.resources[uri] = resource.replace(self.secret, "[redacted]") if self.secret else resource
+                    self.resources[uri] = {"html": html.replace(self.secret, "[redacted]") if self.secret else html,
+                                           "meta": self.scrub(resource["meta"])}
                 event = self.record("widget.published", {"uri": uri, **receipt})
                 self.panels.append({"uri": uri, "revision": event["seq"], "name": name,
                                     "input": {"arguments": self.scrub(arguments)}, "result": result})

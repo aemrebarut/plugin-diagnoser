@@ -7,12 +7,11 @@ from pathlib import Path
 from aiohttp import web
 
 from .run import Run
+from .widget_policy import widget_csp
 
 STATIC = Path(__file__).with_name("static")
 SHELL_CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
              "font-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
-PANEL_CSP = ("sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
-             "style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
 
 
 def make_app(args):
@@ -127,10 +126,11 @@ def make_app(args):
 
     async def widget(request):
         run = get(request)
-        html = run.resources.get(request.query.get("uri"))
-        if html is None:
+        resource = run.resources.get(request.query.get("uri"))
+        if resource is None:
             raise web.HTTPNotFound()
-        return web.Response(text=html, content_type="text/html", headers={"Content-Security-Policy": PANEL_CSP})
+        return web.Response(text=resource["html"], content_type="text/html",
+                            headers={"Content-Security-Policy": widget_csp(resource["meta"])})
 
     async def bridge(request):
         run = get(request)
