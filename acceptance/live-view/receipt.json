@@ -1,0 +1,193 @@
+{
+  "testerCommit": "c8f66c10760c9b269cd641bddec8120c5f7b0ef0",
+  "testerModified": false,
+  "mcpSDK": "2.3.0",
+  "cases": {
+    "healthy": {
+      "runId": "4303b9f2fdf10075ba7f9fa26a788ebc",
+      "resource": {
+        "uri": "ui://plugin-journey-tester/live-view.html",
+        "mimeType": "text/html;profile=mcp-app",
+        "sha256": "8f77756cf517c7308228d0dbdcb537cdee5a537b9687cb82b19a3168368ba07f"
+      },
+      "attachments": [
+        "create_run",
+        "run_results"
+      ],
+      "browser": "157.0.8103.81",
+      "customerRuns": [
+        "4303b9f2fdf10075ba7f9fa26a788ebc"
+      ],
+      "viewerTool": "read_viewer_frame",
+      "peakConcurrentReads": 1,
+      "viewerInputReachedRunner": false,
+      "serviceWritesBeforeCleanup": [
+        [
+          "POST",
+          "/runs"
+        ],
+        [
+          "POST",
+          "/runs/4303b9f2fdf10075ba7f9fa26a788ebc/drive"
+        ]
+      ],
+      "before": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "e67d99c58b1bb64823cd5ce1101e38a7ab0e907fd710472e6a9105ead4e90097",
+        "runnerPngSha256": "7eb9f49d7b5e30b2667ebfdac7113de09155093a0b2aef01f684cf7f3c5d1815",
+        "viewerPngSha256": "7eb9f49d7b5e30b2667ebfdac7113de09155093a0b2aef01f684cf7f3c5d1815",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "0e53459694eea1d67c5f79adf0feaeef3715f805d13c7f5faf2c7923d9207bbb",
+          "meanRgbError": 0.343
+        }
+      },
+      "afterRunnerTyped": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "93e6bf77ebf508feb188d5cf395f6b5daa1887c4daf8e8f99d4d83e1a0aaf6a6",
+        "runnerPngSha256": "e02dc85f4438b31808b2fbaee04ac1633af7cab0acb62acdff900316bc6847d4",
+        "viewerPngSha256": "e02dc85f4438b31808b2fbaee04ac1633af7cab0acb62acdff900316bc6847d4",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "b850f26d6abca06912c08f4c2912cd30f95e5ab1db8befed22ff970c9d8fa743",
+          "meanRgbError": 1.225
+        }
+      },
+      "terminal": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "1bb1ebd01b743711a927d62a51dfd1bd3af3ffa49b9c1470174ae70ae063e37e",
+        "runnerPngSha256": "0078de18f48d5bfb3a112a2f0773d697a483c7c07027c21b38a536b938215ab3",
+        "viewerPngSha256": "0078de18f48d5bfb3a112a2f0773d697a483c7c07027c21b38a536b938215ab3",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "c039bfd95ec6a43a55290b07fe95d3ee52b693f28a4a7793ce40cbfef4bb45f5",
+          "meanRgbError": 0.404
+        }
+      },
+      "driverActions": [
+        {
+          "driver": "playwright",
+          "action": "send customer message"
+        }
+      ],
+      "nonce": "pd-32672167c09fde67f1fcb2d1",
+      "hostMessageSeq": 2,
+      "probeVerdict": "passed",
+      "runnerStatus": "passed",
+      "fault": null,
+      "failureReason": null,
+      "terminalStatusAfterDelayedReply": [
+        "passed",
+        "passed"
+      ],
+      "readError": "one injected service HTTP 503; real MCP error; image hidden then recovered",
+      "terminalEvidence": "step-02.png",
+      "terminalQuietMs": 2600
+    },
+    "hidden-transcript": {
+      "runId": "ed5f1fa79065f0ebfb2368e3786a8fb8",
+      "resource": {
+        "uri": "ui://plugin-journey-tester/live-view.html",
+        "mimeType": "text/html;profile=mcp-app",
+        "sha256": "8f77756cf517c7308228d0dbdcb537cdee5a537b9687cb82b19a3168368ba07f"
+      },
+      "attachments": [
+        "create_run",
+        "run_results"
+      ],
+      "browser": "157.0.8103.81",
+      "customerRuns": [
+        "ed5f1fa79065f0ebfb2368e3786a8fb8"
+      ],
+      "viewerTool": "read_viewer_frame",
+      "peakConcurrentReads": 1,
+      "viewerInputReachedRunner": false,
+      "serviceWritesBeforeCleanup": [
+        [
+          "POST",
+          "/runs"
+        ],
+        [
+          "POST",
+          "/runs/ed5f1fa79065f0ebfb2368e3786a8fb8/drive"
+        ]
+      ],
+      "before": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "e67d99c58b1bb64823cd5ce1101e38a7ab0e907fd710472e6a9105ead4e90097",
+        "runnerPngSha256": "7eb9f49d7b5e30b2667ebfdac7113de09155093a0b2aef01f684cf7f3c5d1815",
+        "viewerPngSha256": "7eb9f49d7b5e30b2667ebfdac7113de09155093a0b2aef01f684cf7f3c5d1815",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "0e53459694eea1d67c5f79adf0feaeef3715f805d13c7f5faf2c7923d9207bbb",
+          "meanRgbError": 0.343
+        }
+      },
+      "afterRunnerTyped": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "3ce12a7ccd3a66006e78125fe59194888296a6e0c3c087753d23400bd1a4e29a",
+        "runnerPngSha256": "f16c4f5ad54d3444bf18e8d821f24e4a2c300fc5c726ff81a9539e7ba990a826",
+        "viewerPngSha256": "f16c4f5ad54d3444bf18e8d821f24e4a2c300fc5c726ff81a9539e7ba990a826",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "ee3a913e7884798201ac787689239e8046985fa3c5cc5ac73ced107601501b52",
+          "meanRgbError": 1.227
+        }
+      },
+      "terminal": {
+        "width": 1200,
+        "height": 800,
+        "rgbaSha256": "2bed81534ebe97badf25b4ced2e3e5627ba084d6fb3f479340440d53f91a6279",
+        "runnerPngSha256": "cecd669695c69bba24b931a1bc79d8c4b84b98332ffdf5165c6580a751048ee1",
+        "viewerPngSha256": "cecd669695c69bba24b931a1bc79d8c4b84b98332ffdf5165c6580a751048ee1",
+        "onScreen": {
+          "size": [
+            1200,
+            801
+          ],
+          "pngSha256": "d495866a78f4a232d14377d43d34eb6c53fb0e4902899b8429c956cba3d067a3",
+          "meanRgbError": 0.737
+        }
+      },
+      "driverActions": [
+        {
+          "driver": "playwright",
+          "action": "send customer message"
+        }
+      ],
+      "nonce": "pd-fb4d627a74d6879f9918b6a2",
+      "hostMessageSeq": 2,
+      "probeVerdict": "passed",
+      "runnerStatus": "failed",
+      "fault": "hide runner transcript before Send",
+      "failureReason": "Timed out waiting for the next observable check",
+      "terminalStatusAfterDelayedReply": [
+        "failed",
+        "failed"
+      ],
+      "readError": "one injected service HTTP 503; real MCP error; image hidden then recovered",
+      "terminalEvidence": "step-01.png",
+      "terminalQuietMs": 2600
+    }
+  }
+}

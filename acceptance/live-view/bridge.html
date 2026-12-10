@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Independent MCP Apps host</title>
+<style>
+  body { margin: 0; }
+  iframe { width: 100%; height: 96vh; border: 0; }
+</style>
+<iframe title="Advertised live viewer" sandbox="allow-scripts"></iframe>
+<script>
+const iframe = document.querySelector("iframe");
+const post = message => iframe.contentWindow.postMessage({jsonrpc: "2.0", ...message}, "*");
+let initialCall;
+window.publishTool = call => {
+  post({method: "ui/notifications/tool-input", params: {arguments: call.args}});
+  post({method: "ui/notifications/tool-result", params: call.result});
+};
+window.mountViewer = call => {
+  initialCall = call;
+  iframe.src = "/resource";
+};
+addEventListener("message", async event => {
+  if (event.source !== iframe.contentWindow || event.origin !== "null") return;
+  const {id, method, params} = event.data || {};
+  if (!method) return;
+  try {
+    if (method === "ui/initialize") {
+      post({id, result: {protocolVersion: params.protocolVersion, hostInfo: {name: "delivery-review", version: "1"},
+        hostCapabilities: {serverTools: {}}, hostContext: {theme: "light", displayMode: "inline"}}});
+    } else if (method === "ui/notifications/initialized") {
+      window.publishTool(initialCall);
+    } else if (method === "tools/call") {
+      post({id, result: await window.reviewTool(params)});
+    } else if (id !== undefined) {
+      post({id, error: {code: -32601, message: "Unsupported method"}});
+    }
+  } catch {
+    post({id, error: {code: -32000, message: "Tool request failed"}});
+  }
+});
+</script>
+</html>
