@@ -2,6 +2,27 @@
 
 All inputs came through Playwright on the local host. The Tasting Loops launcher used a disposable copy of upstream commit `2b915df` and a separate SQLite database. The fixture checks used a separate MCP server. Numbers prefixed with “target” refer to that server's own evidence, independent of the host timeline.
 
+## Integrated host on f8ed506
+
+**Real Tasting Loops passed without a retry.** Run `9caaad66a65e7a43589a66643771ef34` used the ordinary production host on loopback, with no fault injection or restricted opener. The customer asked the assistant to wait for the panel's Continue button. The published HTML digest matched the target, and the real widget initialized at host event 18. Its follow-up at 40 entered the original chat at 41. The assistant claimed the exact session and batch from both text blocks at 51. Provider thread `01a261ec-e78f-70f1-887b-4dec5b0c1c4e` ran the opening turn `01a261ec-e7e8-7063-b1ff-f6e757407849` and the panel turn `01a261ed-016a-72f3-a9c1-99832ef06772`.
+
+| Check | Host and target evidence |
+| --- | --- |
+| First board | Host call 147 and target acceptance 2528 yielded **DuetCog, Duet Trim Dial, TrimVise**. |
+| Save | One widget rank (host 157, target 2531) changed the human count from 0 to 1. |
+| Second board | The same panel turn requested the refill without another customer action. Host call 349 and target acceptance 2622 yielded **Trim the Duet Dial, DuetCog, TrimVise** in a new round in target session `d5ba4f0ff3354485bfdbdc1a8184afa5`. Both names and scores in the accepted target submissions matched the model's submitted arguments. Two names recurred across the two boards. |
+
+**Paired follow-ups on the integrated host.** The target accepted one save and one model-issued next-board call per run. The marker from each original chat, the receipt from that panel and the target session agreed at both boundaries. Neither peer's word or target session appeared in the other's timeline. Each pair of turns used a single provider thread, and the two conversations had distinct threads.
+
+| Condition | Run and provider thread | Opening turn → follow-up turn | Target result → visible board |
+| --- | --- | --- | --- |
+| Healthy | `eaa13cedabd26884a7599f22ce020deb` / `01a261ec-8432-7753-8f80-e5a98f97ee3d` | `01a261ec-8493-7170-b2a0-3d7cd05a505a` → `01a261ec-9843-7101-bbbe-96a00e1ecdfb` | `60b8b21e3c8b0eef` → `60b8b21e3c8b0eef`, passed |
+| Deliberately stale | `02357368bc89d5897d9a1283a7296fc9` / `01a261ec-84c6-7763-aa04-70318d334477` | `01a261ec-8521-71a1-9446-aaa06098840f` → `01a261ec-a10c-7851-85b3-de6932701ff5` | `5665add2e7a8be32` → `67f9d496ac56eddb`, failed only at visible update |
+
+A separate host process reproduced both verdicts in runs `216685b02f52621c1a44a3c9bac3646c` and `d584e7e993f3b96b7d51dd0b2df8a569`. In a disposal check on the staged lifecycle, deleting one run returned 204 and its events returned 404. Its peer's events still returned 200 with only the peer run ID.
+
+## Earlier checks and regressions
+
 | Run | Observed outcome |
 | --- | --- |
 | Real naming journey `d2aaa7e874632d34c43f2e9bb191d587` | The resource advertised by Tasting Loops matched the browser response byte for byte (SHA-256 `2bbae67a86d0bafec32e9bd0f8b9a2018ea0d37412875877e2baa98aca4b1c88`). The iframe initialized at host event 17. Three writers and six judges completed before the target accepted the first batch, call 415. |

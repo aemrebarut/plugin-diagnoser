@@ -26,7 +26,11 @@ def main():
     parser.add_argument("--channel", help="e.g. chrome for installed Google Chrome")
     parser.add_argument("--panel-continue", action="store_true",
                         help="open Tasting Loops, wait and trigger generation with its Continue button")
+    parser.add_argument("--retry-refill", action="store_true",
+                        help="allow one visible refill-retry click in the panel continuation test")
     opt = parser.parse_args()
+    if opt.retry_refill and not opt.panel_continue:
+        parser.error("--retry-refill requires --panel-continue")
     if opt.panel_continue and opt.mode != "tasting-loops":
         parser.error("--panel-continue applies to tasting-loops")
     host = urlsplit(opt.host)
@@ -60,7 +64,7 @@ def main():
                 run = start(prompt)
                 if opt.panel_continue:
                     tasting.press_continue(run)
-                tasting.journey(run, opt.trace, allow_visible_retry=opt.panel_continue)
+                tasting.journey(run, opt.trace, allow_visible_retry=opt.retry_refill)
                 run.finish("passed_with_manual_refill" if run.proof.get("manualRefill") else "passed")
             else:
                 from followup import pair

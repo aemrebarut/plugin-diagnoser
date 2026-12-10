@@ -24,6 +24,10 @@ def pair(start, trace):
         opening = [e for e in read_jsonl(trace) if e["tool"] == "open_board" and e["marker"] == marker]
         require(len(opening) == 1, "verification word did not reach exactly one open_board on target")
         open_row = opening[0]
+        rows = run.events()
+        opener = calls(rows, "open_board", "assistant")
+        require(len(opener) == 1, "expected one assistant opener")
+        run.proof["openingModel"] = model_evidence(rows, opener[0])
         run.proof.update(targetSession=open_row["sessionId"], first=open_row["board"])
         run.until("first board visible", lambda: displayed(run) == open_row["board"])
         run.screenshot("first-board")
@@ -99,6 +103,14 @@ def pair(start, trace):
         events = json.dumps(run.events())
         require(other.proof["targetSession"] not in events and other_marker not in events,
                 "peer session or private conversation word appeared on this timeline")
+        opening = run.proof["openingModel"]
+        next_model = run.proof["checks"]["assistant obtained next board from target"]["model"]
+        if opening.get("providerThreadId") or next_model.get("providerThreadId"):
+            require(opening["providerThreadId"] == next_model["providerThreadId"] and
+                    opening["providerTurnId"] != next_model["providerTurnId"] and
+                    opening["providerThreadId"] != other.proof["openingModel"].get("providerThreadId"),
+                    "provider failed to preserve one private thread per run across two distinct turns")
+            run.proof["sameProviderThreadAcrossTurns"] = True
         writes = [e for e in read_jsonl(trace) if e["sessionId"] == run.proof["targetSession"]]
         require([e["tool"] for e in writes] == ["open_board", "save_board", "next_board"] and
                 writes[-1]["marker"] == marker, "unexpected target writes or wrong conversation word")

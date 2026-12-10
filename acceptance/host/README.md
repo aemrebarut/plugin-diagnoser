@@ -13,13 +13,13 @@ uv run --script acceptance/host/probe.py tasting-loops \
 
 The probe checks the target's SHA-256 against the HTML delivered to the sandboxed iframe. It checks the initialization exchange, three distinct visible names, a matching first batch and worker count, two placements, a single accepted widget rank, a one-step increase in human count, and a different three-name board for the same target session. Both visible triples must match the names in accepted model-issued submissions. Ordinary Work lookahead can supply the second board without a panel message. The report counts observed panel messages separately.
 
-To exercise the real widget's **Continue in ChatGPT** button, launch the test-only host below in place of the usual host. Set `PYTHONPATH` to the integrated checkout. This control offers only the real opener to the model on its first turn, leaving a pending batch for the button. Subsequent turns use the full tool catalog. The target, model, HTML, and all successful responses are real.
+To exercise the real widget's **Continue in ChatGPT** button, launch the test-only host below in place of the usual host. Set `PYTHONPATH` to the integrated checkout. This control permits only the real opener to execute on the first turn, leaving a pending batch for the button. Subsequent turns use the full tool catalog. The target, model, HTML, and all successful responses are real.
 
 ```sh
 PYTHONPATH="$PWD" python acceptance/host/open_only.py --scenario "$demo/scenario.json" --port 8878
 ```
 
-Run the same Tasting Loops probe with `--host http://127.0.0.1:8878 --panel-continue`. It also requires the widget's acknowledgment, both text blocks in the conversation, and a successful assistant claim with the session and batch IDs sent by the panel. If the assistant finishes without refilling after Save and the actual widget offers **Retry pending naming batch**, the probe captures the stall before clicking that button once. Only this manual-continuation mode allows that click. A successful recovery is labeled `passed_with_manual_refill`.
+Run the same Tasting Loops probe with `--host http://127.0.0.1:8878 --panel-continue`. It also requires the widget's acknowledgment, both text blocks in the conversation, and a successful assistant claim with the session and batch IDs sent by the panel. This run requires an automatic refill after Save. To test recovery separately, add `--retry-refill`. If the assistant stops and the actual widget offers **Retry pending naming batch**, that mode captures the stall before clicking the button once. A successful recovery is labeled `passed_with_manual_refill`.
 
 ## Run the healthy and deliberately stale follow-ups
 

@@ -151,8 +151,14 @@ def model_evidence(rows, call):
     prior = [e for e in rows if e["seq"] < call["seq"]]
     backend = next((e["data"] for e in reversed(prior) if e["kind"] == "assistant.backend.started"), {})
     turn = backend.get("turnId")
-    require(turn and backend.get("provider") and backend.get("backend") and any(
+    require(turn and backend.get("backend") and (backend.get("provider") or backend.get("providerThreadId")) and any(
         e["kind"] == "assistant.mcp.tools_list" and e["data"]["turnId"] == turn and
         call["data"]["name"] in e["data"]["names"] for e in prior),
         "missing backend or model-side tool discovery for assistant call")
-    return {k: backend[k] for k in ("provider", "backend", "cliVersion", "turnId") if k in backend}
+    proof = {k: backend[k] for k in ("provider", "backend", "cliVersion", "providerThreadId") if k in backend}
+    if "providerThreadId" in proof:
+        started = next((e["data"] for e in reversed(prior) if e["kind"] == "assistant.provider.turn_started"), {})
+        require(started.get("providerThreadId") == proof["providerThreadId"] and started.get("providerTurnId"),
+                "missing provider turn on the original backend thread")
+        proof["providerTurnId"] = started["providerTurnId"]
+    return proof

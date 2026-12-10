@@ -39,8 +39,11 @@ def submitted_board(names, sid, rows, trace_rows):
 
 def press_continue(run):
     run.initialized()
-    run.until("opening turn finished", lambda: any(e["kind"] == "assistant.finished" for e in run.events()))
-    require(not calls(run.events(), "taste.batch", "assistant"), "assistant generated before panel press")
+    def pending_after_open():
+        rows = run.events()
+        require(not calls(rows, "taste.batch", "assistant"), "assistant claimed the opening batch before panel press")
+        return any(e["kind"] == "assistant.finished" for e in rows)
+    run.until("opening turn finished with a pending batch", pending_after_open)
     run.step = "press the real panel's Continue in ChatGPT button"
     run.frame.get_by_role("button", name="Continue in ChatGPT", exact=True).click()
     run.until("widget received its ui/message receipt", lambda: any(
