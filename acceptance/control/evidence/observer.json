@@ -1,0 +1,24 @@
+{
+  "observer": "Playwright (read-only CDP attachment)",
+  "targetId": "2E46D3A26BE4215062B870C931011AB5",
+  "runId": "control-3d9c8f29da30",
+  "observedText": "nonce-d715fb1963db00016d8c",
+  "target": "http://127.0.0.1:54313/runs/control-3d9c8f29da30",
+  "watch": "http://127.0.0.1:18877/watch/control-3d9c8f29da30",
+  "before": {
+    "utc": "2026-12-10T21:28:23.389219+00:00",
+    "dimensions": [
+      1200,
+      800
+    ],
+    "targetAndViewerRgbSha256": "7c7670ebf10fadcc487799b9b65b3f5ee3841b81b95fd946a3d7b19d5b52d370"
+  },
+  "after": {
+    "utc": "2026-12-10T21:28:33.869552+00:00",
+    "dimensions": [
+      1200,
+      800
+    ],
+    "targetAndViewerRgbSha256": "48d28c983676cdbe452a4e510da810edc485fd7387007f200ad207662059c801"
+  }
+}

@@ -1,0 +1,188 @@
+[
+  {
+    "caller": "local Python MCP client",
+    "transport": "stdio",
+    "server": "plugin-journey-tester",
+    "utc": "2026-12-10T21:33:22.004850+00:00",
+    "tools": [
+      "create_run",
+      "drive_run",
+      "run_results",
+      "close_run"
+    ],
+    "tool": "create_run",
+    "arguments": {
+      "scenario": "handoff",
+      "request": "Type the assigned test nonce in this chat and submit it once."
+    },
+    "result": {
+      "runId": "4f405d901a77586906f886b9c07fbf92",
+      "scenario": "handoff",
+      "status": "ready",
+      "watchUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92",
+      "driveInstructions": "Type exactly pd-eeb5670ac9e30730f72a3d94 in the composer and send once.",
+      "nonce": "pd-eeb5670ac9e30730f72a3d94",
+      "requestedDriver": null,
+      "actors": [],
+      "expectedChecks": [
+        "Exact submitted nonce in the composer event and visible customer transcript"
+      ],
+      "passed": {},
+      "lastSuccessful": null,
+      "nextExpected": "Exact submitted nonce in the composer event and visible customer transcript",
+      "firstFailed": null,
+      "detail": null,
+      "evidence": [
+        {
+          "label": "initial",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-00.png"
+        }
+      ],
+      "timelineUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/timeline",
+      "nativeChatGPTInvocation": "unverified"
+    }
+  },
+  {
+    "caller": "local Python MCP client",
+    "transport": "stdio",
+    "server": "plugin-journey-tester",
+    "utc": "2026-12-10T21:33:41.301159+00:00",
+    "tools": [
+      "create_run",
+      "drive_run",
+      "run_results",
+      "close_run"
+    ],
+    "tool": "drive_run",
+    "arguments": {
+      "run_id": "4f405d901a77586906f886b9c07fbf92",
+      "driver": "gpt-computer-use"
+    },
+    "result": {
+      "runId": "4f405d901a77586906f886b9c07fbf92",
+      "scenario": "handoff",
+      "status": "blocked",
+      "watchUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92",
+      "driveInstructions": "Type exactly pd-eeb5670ac9e30730f72a3d94 in the composer and send once.",
+      "nonce": "pd-eeb5670ac9e30730f72a3d94",
+      "requestedDriver": "gpt-computer-use",
+      "actors": [],
+      "expectedChecks": [
+        "Exact submitted nonce in the composer event and visible customer transcript"
+      ],
+      "passed": {},
+      "lastSuccessful": null,
+      "nextExpected": "Exact submitted nonce in the composer event and visible customer transcript",
+      "firstFailed": null,
+      "detail": "Configure OPENAI_API_KEY and PD_COMPUTER_MODEL in the tester service",
+      "evidence": [
+        {
+          "label": "initial",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-00.png"
+        }
+      ],
+      "timelineUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/timeline",
+      "nativeChatGPTInvocation": "unverified"
+    }
+  },
+  {
+    "caller": "local Python MCP client",
+    "transport": "stdio",
+    "server": "plugin-journey-tester",
+    "utc": "2026-12-10T21:33:56.245713+00:00",
+    "tools": [
+      "create_run",
+      "drive_run",
+      "run_results",
+      "close_run"
+    ],
+    "tool": "drive_run",
+    "arguments": {
+      "run_id": "4f405d901a77586906f886b9c07fbf92",
+      "driver": "playwright"
+    },
+    "result": {
+      "runId": "4f405d901a77586906f886b9c07fbf92",
+      "scenario": "handoff",
+      "status": "running",
+      "watchUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92",
+      "driveInstructions": "Type exactly pd-eeb5670ac9e30730f72a3d94 in the composer and send once.",
+      "nonce": "pd-eeb5670ac9e30730f72a3d94",
+      "requestedDriver": "playwright",
+      "actors": [],
+      "expectedChecks": [
+        "Exact submitted nonce in the composer event and visible customer transcript"
+      ],
+      "passed": {},
+      "lastSuccessful": null,
+      "nextExpected": "Exact submitted nonce in the composer event and visible customer transcript",
+      "firstFailed": null,
+      "detail": null,
+      "evidence": [
+        {
+          "label": "initial",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-00.png"
+        }
+      ],
+      "timelineUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/timeline",
+      "nativeChatGPTInvocation": "unverified"
+    }
+  },
+  {
+    "caller": "local Python MCP client",
+    "transport": "stdio",
+    "server": "plugin-journey-tester",
+    "utc": "2026-12-10T21:34:03.473587+00:00",
+    "tools": [
+      "create_run",
+      "drive_run",
+      "run_results",
+      "close_run"
+    ],
+    "tool": "run_results",
+    "arguments": {
+      "run_id": "4f405d901a77586906f886b9c07fbf92"
+    },
+    "result": {
+      "runId": "4f405d901a77586906f886b9c07fbf92",
+      "scenario": "handoff",
+      "status": "passed",
+      "watchUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92",
+      "driveInstructions": "Type exactly pd-eeb5670ac9e30730f72a3d94 in the composer and send once.",
+      "nonce": "pd-eeb5670ac9e30730f72a3d94",
+      "requestedDriver": "playwright",
+      "actors": [
+        "playwright"
+      ],
+      "expectedChecks": [
+        "Exact submitted nonce in the composer event and visible customer transcript"
+      ],
+      "passed": {
+        "Exact submitted nonce in the composer event and visible customer transcript": {
+          "seq": 2,
+          "text": "pd-eeb5670ac9e30730f72a3d94"
+        }
+      },
+      "lastSuccessful": "Exact submitted nonce in the composer event and visible customer transcript",
+      "nextExpected": null,
+      "firstFailed": null,
+      "detail": null,
+      "evidence": [
+        {
+          "label": "initial",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-00.png"
+        },
+        {
+          "label": "Exact submitted nonce in the composer event and visible customer transcript",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-01.png"
+        },
+        {
+          "label": "passed",
+          "url": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/evidence/step-02.png"
+        }
+      ],
+      "timelineUrl": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92/timeline",
+      "nativeChatGPTInvocation": "unverified"
+    }
+  }
+]

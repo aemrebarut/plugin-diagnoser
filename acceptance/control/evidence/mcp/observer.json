@@ -1,0 +1,35 @@
+{
+  "observer": "Playwright (read-only CDP attachment)",
+  "targetId": "757F952DD3117BB7A05CAA17877602F5",
+  "runId": "4f405d901a77586906f886b9c07fbf92",
+  "observedText": "pd-eeb5670ac9e30730f72a3d94",
+  "target": "http://127.0.0.1:18880/runs/4f405d901a77586906f886b9c07fbf92",
+  "watch": "http://127.0.0.1:18881/watch/4f405d901a77586906f886b9c07fbf92",
+  "before": {
+    "utc": "2026-12-10T21:33:50.443846+00:00",
+    "dimensions": [
+      1200,
+      800
+    ],
+    "targetAndViewerRgbSha256": "5c1b4506f0784e7fad7e7f6cb7ff4037f147751df5c482cfc4d3262e3af29110"
+  },
+  "after": {
+    "utc": "2026-12-10T21:33:56.942336+00:00",
+    "dimensions": [
+      1200,
+      800
+    ],
+    "targetAndViewerRgbSha256": "ff9e4c6e91178c680bc219796adc8899830d688665497e9a14f3531617b16443"
+  },
+  "composerEvent": {
+    "seq": 2,
+    "runId": "4f405d901a77586906f886b9c07fbf92",
+    "at": "2026-12-10T21:33:56.291197+00:00",
+    "kind": "chat.message",
+    "data": {
+      "role": "user",
+      "content": "pd-eeb5670ac9e30730f72a3d94",
+      "source": "composer"
+    }
+  }
+}

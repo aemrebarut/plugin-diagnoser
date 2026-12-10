@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nonce control</title>
+<style>
+  body { max-width: 45rem; margin: 2.5rem auto; padding: 0 1.5rem; font: 22px system-ui; color: #182538; background: white; }
+  input, button { font: inherit; padding: .45rem; }
+  label, output { display: block; margin: 1.25rem 0 .5rem; }
+  input { width: min(25rem, 90%); }
+  code, output { font: 22px monospace; overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Browser control check</h1>
+  <p>Run <code id="run">__RUN_ID__</code></p>
+  <form>
+    <label for="phrase">Test phrase</label>
+    <input id="phrase" autocomplete="off" required>
+    <button>Submit</button>
+  </form>
+  <output id="observed" aria-live="polite"></output>
+</main>
+<script>
+  document.querySelector("form").addEventListener("submit", event => {
+    event.preventDefault();
+    document.querySelector("#observed").textContent = document.querySelector("#phrase").value;
+    document.querySelector("#phrase").value = "";
+  });
+</script>
+</html>

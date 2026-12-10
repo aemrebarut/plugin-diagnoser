@@ -1,0 +1,8 @@
+{
+  "actor": "Playwright scripted fallback",
+  "createdBy": "direct HTTP POST /runs",
+  "target": "http://127.0.0.1:8877/runs/d7e84a7acc276605a179e7dc653168cf",
+  "typed": "host-nonce-79d4d822bd4b68ad",
+  "action": "fill composer and click Send",
+  "submittedUtc": "2026-12-10T21:31:38.873737+00:00"
+}

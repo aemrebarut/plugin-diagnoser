@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-10T21:35:19.396735+00:00",
+  "runId": "4f405d901a77586906f886b9c07fbf92",
+  "actor": "Playwright",
+  "positiveControl": {
+    "utc": "2026-12-10T21:35:07.081883+00:00",
+    "dimensions": [
+      1200,
+      800
+    ],
+    "watchFrameOrigin": [
+      16,
+      81
+    ],
+    "targetAndViewerRgbSha256": "ff9e4c6e91178c680bc219796adc8899830d688665497e9a14f3531617b16443"
+  },
+  "fault": "Independent viewer intercepted only its own /frame requests and replayed this run's before-target.png after submission.",
+  "expected": "viewer mismatch",
+  "observed": "stale: rendered viewer pixels differ from the target"
+}
