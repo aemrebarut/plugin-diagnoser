@@ -1,0 +1,243 @@
+{
+  "upstream": "jgraph/drawio-mcp",
+  "upstreamRevision": "a180a6306781f224fd7108e0c634b9a9d698202b",
+  "scenarioCommit": "b72c50d",
+  "planAndCheckCommit": "d504d8d",
+  "naturalRequestCommit": "a6d5094",
+  "testerOrigin": "http://127.0.0.1:19533",
+  "caller": "local stdio MCP client",
+  "driver": "Playwright",
+  "creatorRequest": "Test whether the draw.io refund diagram adds an approval stage when a customer asks for a revision. Show me what the customer actually sees.",
+  "interaction": [
+    "create_run",
+    "drive_run",
+    "run_results",
+    "read_viewer_frame"
+  ],
+  "runs": [
+    {
+      "scenario": "drawio",
+      "plan": "../drawio.plan.json",
+      "planSha256": "6d9c78eeb8d52f8631b07b64621f6d3c4fc5d86e7572c90e61594e774bd56ceb",
+      "runId": "52ace610297e3d3b41adbb893e394e17",
+      "hostUrl": "http://127.0.0.1:54128/runs/52ace610297e3d3b41adbb893e394e17",
+      "watchUrl": "http://127.0.0.1:19533/watch/52ace610297e3d3b41adbb893e394e17",
+      "timelineUrl": "http://127.0.0.1:19533/watch/52ace610297e3d3b41adbb893e394e17/timeline",
+      "model": "gpt-6.2-sol",
+      "backend": "codex app-server",
+      "status": "passed",
+      "turns": [
+        {
+          "composerSeq": 3,
+          "customerMessage": "Show our refund process as an inline draw.io flowchart: Request → Review → Refund. Use create_diagram with Mermaid flowchart LR. Open the actual interactive diagram.",
+          "assistantStartSeq": 4,
+          "tool": "create_diagram",
+          "toolCallSeq": 15,
+          "toolResultSeq": 16,
+          "toolIsError": false,
+          "returnedXmlSha256": "1dab528821787953f7bf0512144782056455c5077cc072282879dad8e3512497",
+          "returnedEdges": [
+            [
+              "Request",
+              "Review"
+            ],
+            [
+              "Review",
+              "Refund"
+            ]
+          ],
+          "widgetPublishedSeq": 17,
+          "widgetResultNotificationSeq": 23
+        },
+        {
+          "composerSeq": 38,
+          "customerMessage": "Revise that same refund flowchart. Insert a step labeled Approve between Review and Refund, keeping the other three labels. Show the revised diagram inline.",
+          "assistantStartSeq": 39,
+          "tool": "create_diagram",
+          "toolCallSeq": 43,
+          "toolResultSeq": 44,
+          "toolIsError": false,
+          "returnedXmlSha256": "4ff99cf9a87bc1cb1525561d683ab228a1c5c6162db36d3fd0f8c6232adebf08",
+          "returnedEdges": [
+            [
+              "Request",
+              "Review"
+            ],
+            [
+              "Review",
+              "Approve"
+            ],
+            [
+              "Approve",
+              "Refund"
+            ]
+          ],
+          "widgetPublishedSeq": 45,
+          "widgetResultNotificationSeq": 47
+        }
+      ],
+      "initialVisibleStages": [
+        "Request",
+        "Review",
+        "Refund"
+      ],
+      "expectedRevisedStages": [
+        "Request",
+        "Review",
+        "Approve",
+        "Refund"
+      ],
+      "observedRevisedStages": [
+        "Request",
+        "Review",
+        "Approve",
+        "Refund"
+      ],
+      "independentBrowserRead": {
+        "selector": "iframe[data-testid=widget] → #diagram-container",
+        "leftToRight": [
+          {
+            "label": "Request",
+            "centerX": 330.0
+          },
+          {
+            "label": "Review",
+            "centerX": 510.0
+          },
+          {
+            "label": "Approve",
+            "centerX": 690.0
+          },
+          {
+            "label": "Refund",
+            "centerX": 870.0
+          }
+        ]
+      },
+      "screenshot": {
+        "file": "tester-drawio.png",
+        "sha256": "ec625fca23eead5989808c0112b223d127fd03ffb5aa8c72345ee96807ff0d18",
+        "evidenceUrl": "http://127.0.0.1:19533/watch/52ace610297e3d3b41adbb893e394e17/evidence/step-03.png"
+      },
+      "failureReport": null
+    },
+    {
+      "scenario": "drawio-broken",
+      "plan": "../drawio-broken.plan.json",
+      "planSha256": "8642637661d241de2a513caf6e9662cb62aaa218ec90f5cceb2778d9cac1572d",
+      "runId": "ae1bccbe6183f316e37fc62a39a66638",
+      "hostUrl": "http://127.0.0.1:54129/runs/ae1bccbe6183f316e37fc62a39a66638",
+      "watchUrl": "http://127.0.0.1:19533/watch/ae1bccbe6183f316e37fc62a39a66638",
+      "timelineUrl": "http://127.0.0.1:19533/watch/ae1bccbe6183f316e37fc62a39a66638/timeline",
+      "model": "gpt-6.2-sol",
+      "backend": "codex app-server",
+      "status": "failed",
+      "turns": [
+        {
+          "composerSeq": 3,
+          "customerMessage": "Show our refund process as an inline draw.io flowchart: Request → Review → Refund. Use create_diagram with Mermaid flowchart LR. Open the actual interactive diagram.",
+          "assistantStartSeq": 4,
+          "tool": "create_diagram",
+          "toolCallSeq": 15,
+          "toolResultSeq": 16,
+          "toolIsError": false,
+          "returnedXmlSha256": "1dab528821787953f7bf0512144782056455c5077cc072282879dad8e3512497",
+          "returnedEdges": [
+            [
+              "Request",
+              "Review"
+            ],
+            [
+              "Review",
+              "Refund"
+            ]
+          ],
+          "widgetPublishedSeq": 17,
+          "widgetResultNotificationSeq": 23
+        },
+        {
+          "composerSeq": 36,
+          "customerMessage": "Revise that same refund flowchart. Insert a step labeled Approve between Review and Refund, keeping the other three labels. Show the revised diagram inline.",
+          "assistantStartSeq": 37,
+          "tool": "create_diagram",
+          "toolCallSeq": 41,
+          "toolResultSeq": 42,
+          "toolIsError": false,
+          "returnedXmlSha256": "4ff99cf9a87bc1cb1525561d683ab228a1c5c6162db36d3fd0f8c6232adebf08",
+          "returnedEdges": [
+            [
+              "Request",
+              "Review"
+            ],
+            [
+              "Review",
+              "Approve"
+            ],
+            [
+              "Approve",
+              "Refund"
+            ]
+          ],
+          "widgetPublishedSeq": 43,
+          "widgetResultNotificationSeq": 45
+        }
+      ],
+      "initialVisibleStages": [
+        "Request",
+        "Review",
+        "Refund"
+      ],
+      "expectedRevisedStages": [
+        "Request",
+        "Review",
+        "Approve",
+        "Refund"
+      ],
+      "observedRevisedStages": [
+        "Request",
+        "Review",
+        "Refund"
+      ],
+      "independentBrowserRead": {
+        "selector": "iframe[data-testid=widget] → #diagram-container",
+        "leftToRight": [
+          {
+            "label": "Request",
+            "centerX": 420.0
+          },
+          {
+            "label": "Review",
+            "centerX": 600.0
+          },
+          {
+            "label": "Refund",
+            "centerX": 780.0
+          }
+        ]
+      },
+      "screenshot": {
+        "file": "tester-drawio-broken.png",
+        "sha256": "df42c3bef05ea69d865567ea129ca3943a2c203b047c3157d29931a87518ff99",
+        "evidenceUrl": "http://127.0.0.1:19533/watch/ae1bccbe6183f316e37fc62a39a66638/evidence/step-02.png"
+      },
+      "failureReport": {
+        "runId": "ae1bccbe6183f316e37fc62a39a66638",
+        "whatHappened": [
+          "Last verified step: Request, Review and Refund appear from left to right.",
+          "First unverified step: Revised diagram shows Approve between Review and Refund.",
+          "The panel text differed from the tool result at event 42."
+        ],
+        "stopReason": "After widget notification 45, expected Request → Review → Approve → Refund; rendered Request → Review → Refund. Apply each new tool result to the mounted diagram, including revisions after the first render.",
+        "screenshot": {
+          "status": "at failure",
+          "url": "http://127.0.0.1:19533/watch/ae1bccbe6183f316e37fc62a39a66638/evidence/step-02.png"
+        },
+        "potentialFixes": [
+          "Check whether the widget received the tool result from event 42 in this session.",
+          "If it arrived, update the displayed value from that result and rerun the same visible check."
+        ],
+        "timelineUrl": "http://127.0.0.1:19533/watch/ae1bccbe6183f316e37fc62a39a66638/timeline"
+      }
+    }
+  ]
+}
