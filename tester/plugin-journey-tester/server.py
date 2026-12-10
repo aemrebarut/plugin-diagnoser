@@ -20,10 +20,18 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 mcp = MCPServer("plugin-journey-tester", version="0.1.0", instructions=(
-    "When the user asks to test a plugin, create one run for the requested journey, "
-    "then immediately call open_viewer with that run ID so the diagnosis is visible in this conversation. "
-    "Open the viewer once per run. Leave it attached while the requested driver works; it updates itself. "
-    "Use run_results for the final verdict."
+    "For an ordinary request to test a plugin, first call create_run with the user's original "
+    "request and no scenario to discover configured journeys. A needs_journey result creates nothing. "
+    "Use the conversation to match BOTH the plugin and every requested action and outcome to the "
+    "listed checks. If one journey covers them, call create_run again with its exact scenario and "
+    "the original request. If several match, ask only what distinguishes them. If none cover the "
+    "request, ask for the plugin repository or test endpoint so a local coding agent can add that "
+    "specific test. Never substitute a similar test or send shell commands. "
+    "Only after receiving a runId, call open_viewer once in this conversation. Use drive_run "
+    "without a driver for the normal local browser test. For explicitly requested native Computer "
+    "Use, operate the existing browser with that capability; if unavailable, say so. Select "
+    "gpt-computer-use only for a requested API driver. Never switch drivers after a blocker "
+    "without the user's choice. Use run_results for the final verdict."
 ))
 
 
@@ -85,18 +93,20 @@ def path_for(run_id):
 
 
 @mcp.tool()
-def create_run(request: str, scenario: str = "tasting-loops") -> dict[str, Any]:
-    """Start a browser for a configured test. Immediately call open_viewer with the returned run ID to show its live diagnosis before driving the browser."""
+def create_run(request: str, scenario: str | None = None) -> dict[str, Any]:
+    """Omit scenario to see supported journeys and checks for the original request. Supply an exact scenario only when it covers the requested interaction. Open the viewer once if a run ID is returned."""
     run = service("/runs", "POST", {"request": request, "scenario": scenario})
+    if run.get("status") == "needs_journey":
+        return run
     return {**run, "nextAction": {"tool": "open_viewer", "arguments": {"run_id": run["runId"]}}}
 
 
 @mcp.tool()
 def drive_run(
-    run_id: str, driver: Literal["gpt-computer-use", "playwright"] = "gpt-computer-use"
+    run_id: str, driver: Literal["gpt-computer-use", "playwright"] | None = None
 ) -> dict:
-    """Start the customer driver on this exact browser. Use Playwright input only when explicitly requested as a fallback. Poll run_results for evidence."""
-    return service(path_for(run_id) + "/drive", "POST", {"driver": driver})
+    """Drive this run using the local Playwright browser by default. Specify gpt-computer-use only for an explicit API Computer Use request. An omitted driver preserves a previously blocked choice."""
+    return service(path_for(run_id) + "/drive", "POST", {"driver": driver} if driver else {})
 
 
 @mcp.tool(title="Read test results")

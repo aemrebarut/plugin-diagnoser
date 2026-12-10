@@ -282,21 +282,52 @@ async def execute(app, run, actor):
             write_result(run)
 
 
+def journey_options(routes):
+    builtins = {
+        "tasting-loops": (
+            "Name a plugin, rank the first three names, save once, and see the next three.",
+            ["Naming panel opens", "Three names appear", "The ranking is saved once", "A different board appears"],
+        ),
+        "handoff": (
+            "Check that a message sent in the test browser appears in that same conversation.",
+            ["The exact message appears in the conversation"],
+        ),
+    }
+    options = []
+    for name, (_, plan) in routes.items():
+        if plan is not None:
+            checks = [check["label"] for check in plan["checks"]]
+            description = plan.get("description") or plan.get("request") or " → ".join(checks)
+        else:
+            description, checks = builtins[name]
+        options.append({"scenario": name, "description": description, "checks": checks})
+    return options
+
+
+def needs_journey(routes, journey):
+    return web.json_response({
+        "status": "needs_journey",
+        "request": journey,
+        "availableJourneys": journey_options(routes),
+        "guidance": (
+            "Match the requested plugin, actions and outcome to the listed checks using the original "
+            "conversation. If one journey covers them, call create_run with that scenario and the "
+            "same request. If the request is ambiguous, ask for clarification. If no journey covers "
+            "it, ask for the plugin repository or test endpoint so a local coding agent can add that test."
+        ),
+    })
+
+
 async def create(request):
     body = await request.json()
     if not isinstance(body, dict):
         raise web.HTTPBadRequest(text="Expected a JSON object")
-    scenario, journey = body.get("scenario", "tasting-loops"), body.get("request")
+    scenario, journey = body.get("scenario"), body.get("request")
     routes = request.app["routes"]
-    if (
-        not isinstance(scenario, str)
-        or scenario not in routes
-        or not isinstance(journey, str)
-        or not journey.strip()
-    ):
-        raise web.HTTPBadRequest(
-            text="Provide a journey request and a supported scenario"
-        )
+    if not isinstance(journey, str) or not journey.strip():
+        raise web.HTTPBadRequest(text="Describe what you want to test")
+    if not isinstance(scenario, str) or scenario not in routes:
+        return needs_journey(routes, journey)
     app = request.app
     host_url, plan = routes[scenario]
     async with app["http"].post(
@@ -374,7 +405,10 @@ async def status(request):
 
 async def drive(request):
     run = get_run(request)
-    actor = (await request.json()).get("driver", "gpt-computer-use")
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="Expected a JSON object")
+    actor = body.get("driver", run.get("requestedDriver") or "playwright")
     if actor not in ("playwright", "gpt-computer-use"):
         raise web.HTTPBadRequest(text="Unknown driver")
     if run.get("closing") or run["status"] not in ("ready", "blocked"):

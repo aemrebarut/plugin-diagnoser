@@ -1,0 +1,77 @@
+"""Natural-language journey discovery, browser selection, and staged customer input."""
+import json
+import os
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
+
+from driver import playwright_drive
+from plan import load_plan
+from service import create, drive
+
+
+class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
+    async def test_discovery_preserves_request_without_creating_a_run(self):
+        dice = load_plan(Path(__file__).parents[1] / "examples/openai-dice/openai-dice.plan.json")
+        routes = {"openai-dice": ("http://127.0.0.1:1", dice)}
+        original = "In my XYZ plugin, test whether clicking ABC and doing DEF works."
+        for selection in ({}, {"scenario": "XYZ"}):
+            with self.subTest(selection=selection):
+                # No HTTP client or browser is supplied. Discovery must only read the configured routes.
+                request = SimpleNamespace(app={"routes": routes}, json=AsyncMock(return_value={"request": original, **selection}))
+                result = json.loads((await create(request)).text)
+                self.assertEqual(result["status"], "needs_journey")
+                self.assertEqual(result["request"], original)
+                self.assertNotIn("runId", result)
+                self.assertNotIn("nextAction", result)
+                option, = result["availableJourneys"]
+                self.assertEqual(option["scenario"], "openai-dice")
+                self.assertIn("Roll shows a six-sided die", option["checks"])
+                self.assertNotIn("selector", json.dumps(option))
+                self.assertNotIn("127.0.0.1", json.dumps(option))
+
+    async def test_staged_input_preserves_the_issue_as_the_run_title(self):
+        title = "In my diagram plugin, test that adding Approve on the second turn updates the diagram."
+        opening = "Draw a diagram containing only Start."
+        for plan, expected, source in [
+            ({"request": opening, "checks": []}, opening, "plan.request"),
+            ({"checks": []}, title, "request"),
+            ({"request": " ", "checks": []}, title, "request"),
+            (None, title, "request"),
+        ]:
+            page = Mock()
+            composer, send = AsyncMock(), AsyncMock()
+            page.get_by_test_id.side_effect = {"composer": composer, "send": send}.__getitem__
+            run = {"request": title, "instructions": title, "nonce": None, "scenario": "diagram", "plan": plan, "page": page}
+            note = Mock()
+            await playwright_drive(run, note, AsyncMock())
+            composer.fill.assert_awaited_once_with(expected)
+            send.click.assert_awaited_once()
+            self.assertEqual(run["request"], title)
+            self.assertEqual(run["instructions"], title)
+            note.assert_any_call("driver.input", {"driver": "playwright", "source": source, "content": expected})
+
+    async def test_local_default_and_blocked_computer_use_retry(self):
+        run = {"status": "ready", "requestedDriver": None}
+        request = SimpleNamespace(app={}, json=AsyncMock(return_value={}))
+        with (
+            patch("service.get_run", return_value=run),
+            patch("service.note"),
+            patch("service.write_result"),
+            patch("service.result", side_effect=lambda r: {"status": r["status"]}),
+            patch("service.execute", new_callable=AsyncMock) as execute,
+            patch.dict(os.environ, {"OPENAI_API_KEY": "", "PD_COMPUTER_MODEL": ""}),
+        ):
+            await drive(request)
+            await run.pop("task")
+            execute.assert_awaited_once_with(request.app, run, "playwright")
+            run["status"] = "ready"
+            request.json.return_value = {"driver": "gpt-computer-use"}
+            await drive(request)
+            self.assertEqual(run["status"], "blocked")
+            request.json.return_value = {}
+            await drive(request)
+            self.assertEqual(run["requestedDriver"], "gpt-computer-use")
+            self.assertEqual(run["status"], "blocked")
+            execute.assert_awaited_once()

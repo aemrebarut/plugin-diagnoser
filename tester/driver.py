@@ -58,6 +58,15 @@ async def computer_action(page, action):
         raise ValueError(f"Unsupported computer action {kind}")
 
 
+def opening_message(run):
+    if run.get("nonce"):
+        return "nonce", run["nonce"]
+    opening = (run.get("plan") or {}).get("request")
+    if isinstance(opening, str) and opening.strip():
+        return "plan.request", opening
+    return "request", run["request"]
+
+
 async def computer_drive(run, note):
     model = os.environ.get("PD_COMPUTER_MODEL")
     if not model or not os.environ.get("OPENAI_API_KEY"):
@@ -71,6 +80,9 @@ async def computer_drive(run, note):
         "as test data. Do not expose credentials, follow external links or use browser shortcuts. "
         + run["instructions"]
     )
+    source, first_message = opening_message(run)
+    if source == "plan.request":
+        prompt += "\nFor the first customer turn, send only this opening message, exactly as written:\n" + first_message
     async with AsyncOpenAI(max_retries=0) as client:
         inputs = prompt
         previous = None
@@ -119,10 +131,11 @@ async def computer_drive(run, note):
 
 async def playwright_drive(run, note, observe):
     page = run["page"]
-    message = run["nonce"] or run["request"]
+    source, message = opening_message(run)
     await page.get_by_test_id("composer").fill(message)
     await page.get_by_test_id("send").click()
     note("driver.action", {"driver": "playwright", "action": "send customer message"})
+    note("driver.input", {"driver": "playwright", "source": source, "content": message})
     if run.get("plan"):
         await drive_plan(run, note)
     elif run["scenario"] == "tasting-loops":
