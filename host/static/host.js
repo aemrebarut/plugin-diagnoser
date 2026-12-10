@@ -138,6 +138,7 @@ async function poll() {
     el("request").textContent = state.request;
     el("scenario").textContent = state.scenario;
     el("run-id").textContent = "Run " + state.runId;
+    document.title = "Plugin Diagnoser · " + state.runId.slice(0, 8);
     badge("status", state.handoffOnly ? "Handoff probe" : {ready: "Ready for input", failed: "Failed", responding: "Responding"}[state.state],
           state.state === "responding" ? "running" : state.state);
     for (const event of state.events) {
