@@ -59,7 +59,17 @@ The creator supplies a plugin repository or test MCP URL and a journey with an o
 
 These shell blocks use **Bash on macOS or Linux**. All run data goes into the checkout's ignored `runs/creator-demo/`. Use a fresh clone per rehearsal. The target build downloads a pinned upstream repository and its locked npm dependencies. You'll need internet access for that build and the host's Codex model.
 
-Install Bash, Git, uv, Node.js, pnpm 9, jq, curl and Google Chrome. Install Codex CLI 0.175.0 or a compatible newer version and sign in under the account that will run the host. Check `codex login status`; use `codex login` if needed. The verified setup used Python 3.12, Node 26 and pnpm 9.15.0. Optional Chromium alternative: after installing the tester dependencies, run `.venv/bin/playwright install chromium` and export `PD_CHROME_CHANNEL=chromium` in the service terminal. [uv](https://docs.astral.sh/uv/getting-started/installation/) · [Codex CLI](https://developers.openai.com/codex/cli/) · [pnpm](https://pnpm.io/installation)
+Install Bash, Git, uv, Node.js, pnpm 9, jq, curl and Google Chrome. The verified setup used Python 3.12, Node 26 and pnpm 9.15.0. Optional Chromium alternative: after installing the tester dependencies, run `.venv/bin/playwright install chromium` and export `PD_CHROME_CHANNEL=chromium` in the service terminal. [uv](https://docs.astral.sh/uv/getting-started/installation/) · [Codex CLI](https://developers.openai.com/codex/cli/) · [pnpm](https://pnpm.io/installation)
+
+**The assistant inside the mock runs on the host machine.** Install Codex CLI there under the OS account that will start the host. We verified CLI **0.175.0** with a ChatGPT login. The host starts `codex app-server` and uses one conversation thread per test run, including follow-up messages from the widget. Playwright operates the customer's browser in the dice walkthrough. The model needs network access throughout the run. [Conversation backend](conversation/README.md)
+
+Run this check in the shell that will launch the host. If the login check reports that you are signed out, run `"$PD_CODEX_BIN" login`, then repeat the check. If the CLI is installed outside your path, set `PD_CODEX_BIN` to that executable’s absolute path.
+
+```bash
+export PD_CODEX_BIN="$(command -v codex)"
+"$PD_CODEX_BIN" --version
+"$PD_CODEX_BIN" login status
+```
 
 ```bash
 git clone https://github.com/aemrebarut/plugin-diagnoser.git
@@ -77,7 +87,6 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r host/requirements.txt -r onboarding/requirements.txt -r tester/requirements.txt
 uv venv --python 3.12 "$demo/outer"
 uv pip install --python "$demo/outer/bin/python" 'mcp==2.3.0'
-codex login status
 .venv/bin/python examples/openai-dice/prepare.py "$demo/build"
 ```
 
