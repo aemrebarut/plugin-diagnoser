@@ -1,13 +1,13 @@
 # Plugin Diagnoser · recording run sheet
 
-**Goal:** In ChatGPT, show a creator asking for a plugin test, watching the actual tester browser, and receiving evidence of what the customer saw. The target is Tasting Loops. Its responding assistant uses a real Codex session. For this rehearsal, Playwright operates the customer controls. Built-in desktop Computer Use and the API-backed driver have separate evidence.
+**Goal:** In ChatGPT, show a creator asking for a plugin test, watching the actual tester browser, and receiving evidence of what the customer saw. The opening example is OpenAI’s dice roller, with Tasting Loops available as a longer example. The responding assistant uses a real Codex session. For this rehearsal, Playwright operates the customer controls. Built-in desktop Computer Use and the API-backed driver have separate evidence.
 
 | Pacific time | Gate |
 | --- | --- |
 | 2:45 PM | Freeze the composer and visual changes. |
 | 3:00 PM | Freeze the build. Require a healthy tunnel, verified viewer frames and an end-to-end run. |
 | 3:00–3:15 PM | Rehearse in the same ChatGPT workspace and browser that will be recorded. |
-| 3:20–3:25 PM | Start recording. |
+| 3:30 PM | Start recording. |
 
 ## Recommended opening for the recording
 
