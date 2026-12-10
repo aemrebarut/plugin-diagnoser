@@ -22,7 +22,8 @@ from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 mcp = MCPServer("plugin-journey-tester", version="0.1.0")
 
 
-VIEW_URI = "ui://plugin-journey-tester/live-view.html"
+VIEW_HTML = Path(__file__).with_name("live-view.html").read_bytes()
+VIEW_URI = f"ui://plugin-journey-tester/live-view-{hashlib.sha256(VIEW_HTML).hexdigest()}.html"
 VIEW_TOOL = {"ui": {"resourceUri": VIEW_URI}, "openai/outputTemplate": VIEW_URI}
 TERMINAL = {"passed", "failed", "interrupted"}
 MAX_FRAME_BYTES = 5 * 1024 * 1024
@@ -45,7 +46,7 @@ MAX_FRAME_BYTES = 5 * 1024 * 1024
 )
 def viewer() -> str:
     """Display this run's tester-controlled browser and its recorded outcome."""
-    return Path(__file__).with_name("live-view.html").read_text(encoding="utf-8")
+    return VIEW_HTML.decode("utf-8")
 
 
 def service_url(path):
@@ -215,6 +216,24 @@ def read_viewer_frame(run_id: str) -> CallToolResult:
         )
     }
     return CallToolResult(content=content, structuredContent={**state, "frame": frame})
+
+
+@mcp.tool(
+    title="Run viewer",
+    meta={**VIEW_TOOL, "openai/ui": {"entrypoints": [{"type": "thread"}]}},
+    annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
+)
+def open_viewer(run_id: str | None = None) -> Annotated[CallToolResult, dict[str, Any]]:
+    """Open the Run viewer inside this conversation. Use this when the user asks to see the browser or screenshot of an existing run. Pass the run ID if known."""
+    if run_id is None:
+        return CallToolResult(content=[], structuredContent={"chooseRun": True})
+    result = read_viewer_frame(run_id)
+    image = next((part for part in result.content if part.type == "image"), None)
+    return CallToolResult(
+        content=[TextContent(type="text", text="Opened Run viewer.")],
+        structuredContent=result.structured_content,
+        _meta={"viewerPng": image.data} if image else {},
+    )
 
 
 if __name__ == "__main__":

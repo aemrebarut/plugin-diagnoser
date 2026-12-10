@@ -40,6 +40,7 @@ For **local Codex** instead, use the checkout's marketplace. Run `codex plugin m
 | `create_run(request, scenario="handoff")` | Save the returned run ID, nonce and watch URL. |
 | `drive_run(run_id, driver="playwright")` | Explicitly select Playwright for this first demo. |
 | `run_results(run_id)` | Poll until terminal. Match the actor, phrase and visible transcript to the same run. |
+| `open_viewer(run_id)` | Open the existing run in ChatGPT. Opening **Run viewer** from the conversation panel lets you enter a run ID. A finished run displays its recorded evidence. |
 | `close_run(run_id)` | Release the browser after inspecting the result. The local evidence remains. |
 
 Open the returned watch URL **on the demo machine**. The MCP tunnel carries tool calls and registered resources; it does not make loopback web links reachable from another device. Builds that include `live-view.html` can advertise the tester's read-only outer viewer. Verify it in the installed ChatGPT conversation before saying it rendered there. The tested creator's interactive widget stays in the external mock.

@@ -25,6 +25,7 @@
 <main>
   <header><h1>Journey viewer</h1><span id="id"></span></header>
   <p role="status"><span id="status">Connecting</span><span id="driver"></span></p>
+  <div id="choose" hidden><label>Run ID <input id="chosen" required pattern="[a-zA-Z0-9_\-]{1,100}" autocomplete="off"></label> <button id="open" type="button">Show browser</button></div>
   <p id="progress" hidden></p>
   <figure><img id="frame" alt="Customer browser screenshot" hidden><figcaption id="caption"></figcaption></figure>
   <p id="notice" role="status"></p><button id="resume" hidden>Resume updates</button>
@@ -159,12 +160,19 @@ function reset() {
 }
 function bind(reply) {
   const state = reply?.structuredContent;
+  if (!reply?.isError && state?.chooseRun && !expectedId) {
+    reset();
+    el('status').textContent = 'Open an existing run';
+    el('choose').hidden = false;
+    return;
+  }
   if (reply?.isError || !/^[a-zA-Z0-9_-]{1,100}$/.test(state?.runId || '')) {
     reset();
     el('status').textContent = 'Run unavailable';
     return;
   }
   if (expectedId && state.runId !== expectedId) return;
+  el('choose').hidden = true;
   if (runId !== state.runId) {
     reset();
     runId = state.runId;
@@ -183,6 +191,14 @@ function bind(reply) {
     el('resume').hidden = true;
   }
   showState(state);
+  const png = reply._meta?.viewerPng;
+  if (typeof png === 'string' && state.frame) {
+    showFrame({content:[{type:'image',mimeType:'image/png',data:png}]}, state.frame);
+    if (terminal.has(state.status)) {
+      terminalSnapshot = stopped = true;
+      return;
+    }
+  }
   if (!canCallTools) {
     stopped = true;
     showText('notice','This host does not provide server tool calls for the live view.');
@@ -190,6 +206,22 @@ function bind(reply) {
   }
   schedule(0);
 }
+el('chosen').addEventListener('keydown', e => { if (e.key === 'Enter') el('open').click(); });
+el('open').addEventListener('click', async () => {
+  if (!el('chosen').reportValidity()) return;
+  const id = el('chosen').value.trim();
+  expectedId = id;
+  showText('notice','Opening run…');
+  try {
+    const reply = await request('tools/call',{name:'read_viewer_frame',arguments:{run_id:id}},24000);
+    if (disposed || expectedId !== id) return;
+    if (reply.isError || reply.structuredContent?.runId !== id) throw new Error('Check the run ID and try again.');
+    const png = reply.content?.find(c => c.type === 'image' && c.mimeType === 'image/png');
+    bind({...reply,_meta:{viewerPng:png?.data}});
+  } catch (error) {
+    if (!disposed && expectedId === id) showText('notice',error.message);
+  }
+});
 function context(update) {
   hostContext = {...hostContext, ...update};
   document.body.dataset.mode = hostContext.displayMode || 'inline';

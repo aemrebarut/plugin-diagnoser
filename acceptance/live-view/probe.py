@@ -28,7 +28,6 @@ from playwright.async_api import async_playwright, expect
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-URI = "ui://plugin-journey-tester/live-view.html"
 MIME = "text/html;profile=mcp-app"
 
 
@@ -210,8 +209,10 @@ async def matched(image, png):
 async def review(session, loopback, shell_url, directory, engine, fail):
     await session.initialize()
     descriptors = {tool.name: tool for tool in (await session.list_tools()).tools}
+    uri = descriptors["open_viewer"].meta["ui"]["resourceUri"]
+    require(descriptors["open_viewer"].meta["openai/ui"]["entrypoints"] == [{"type": "thread"}], "missing thread entrypoint")
     for name in ("create_run", "run_results"):
-        require(descriptors[name].meta["ui"]["resourceUri"] == URI, f"{name} did not advertise live-view")
+        require(descriptors[name].meta["ui"]["resourceUri"] == uri, f"{name} did not advertise live-view")
     reader = descriptors["read_viewer_frame"]
     require(
         reader.meta["ui"]["visibility"] == ["app"] and reader.annotations.read_only_hint,
@@ -219,11 +220,12 @@ async def review(session, loopback, shell_url, directory, engine, fail):
     )
     listed = (await session.list_resources()).resources
     require(
-        any(str(item.uri) == URI and item.mime_type == MIME for item in listed), "viewer resource not listed"
+        any(str(item.uri) == uri and item.mime_type == MIME for item in listed), "viewer resource not listed"
     )
-    parts = (await session.read_resource(URI)).contents
-    (part,) = [part for part in parts if str(part.uri) == URI and part.mime_type == MIME]
+    parts = (await session.read_resource(uri)).contents
+    (part,) = [part for part in parts if str(part.uri) == uri and part.mime_type == MIME]
     loopback.html = part.text.encode()
+    require(digest(loopback.html) in uri, "resource URI must identify the exact rendered bytes")
     open_args = {"scenario": "handoff", "request": "Verify the live viewer"}
     created = await session.call_tool("create_run", open_args)
     require(not created.is_error and created.structured_content, "creating a real handoff run failed")
@@ -358,6 +360,19 @@ async def review(session, loopback, shell_url, directory, engine, fail):
             f"delayed ready snapshot regressed terminal status: {states}",
         )
 
+        # The dedicated opener should paint the recorded frame inside the iframe on
+        # first delivery even when no more calls can be made through the host.
+        opened = await session.call_tool("open_viewer", {"run_id": rid})
+        require(not opened.is_error and opened.meta.get("viewerPng"), "missing private frame")
+        await page.evaluate("call => window.mountViewer(call)", {"args":{"run_id":rid}, "result":wire(opened)})
+        await matched(image, (directory / rid / name).read_bytes())
+        await expect(frame.locator("#status")).to_have_text(expected_status)
+        blank = await session.call_tool("open_viewer", {})
+        await page.evaluate("call => window.mountViewer(call)", {"args":{}, "result":wire(blank)})
+        await frame.locator("#chosen").fill(rid)
+        await frame.get_by_role("button",name="Show browser").click()
+        await expect(frame.locator("#status")).to_have_text(expected_status)
+        await matched(image, (directory / rid / name).read_bytes())
         artifact_runs = [p.parent.name for p in directory.glob("*/observer.json")]
         require(artifact_runs == [rid], f"unexpected customer runs: {artifact_runs}")
         writes = [req for req in loopback.requests if req[0] != "GET"]
@@ -388,7 +403,7 @@ async def review(session, loopback, shell_url, directory, engine, fail):
         )
         return {
             "runId": rid,
-            "resource": {"uri": URI, "mimeType": MIME, "sha256": digest(loopback.html)},
+            "resource": {"uri": uri, "mimeType": MIME, "sha256": digest(loopback.html)},
             "attachments": ["create_run", "run_results"],
             "browser": viewer.version,
             "customerRuns": artifact_runs,
