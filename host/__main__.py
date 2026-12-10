@@ -20,9 +20,9 @@ def make_app(args):
     scenario_name = config.get("name") or (args.scenario.stem if args.scenario else "handoff")
     if args.scenario:
         from onboarding.target import Target
-        from conversation.agent import respond
+        from conversation.agent import Session
     else:
-        respond = None
+        Session = None
     # Serve matching shell and bridge code for the lifetime of this host process.
     shell = (STATIC / "index.html").read_bytes()
     script = (STATIC / "host.js").read_bytes()
@@ -62,7 +62,7 @@ def make_app(args):
         prompt = body.get("request")
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("request must contain text")
-        run = Run(scenario_name, prompt, None, respond, config)
+        run = Run(scenario_name, prompt, None, Session() if Session else None, config)
         if args.scenario:
             try:
                 run.target = Target.from_file(args.scenario)

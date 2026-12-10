@@ -122,5 +122,9 @@ class Run:
         if self.task and not self.task.done():
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
-        if self.target and hasattr(self.target, "aclose"):
-            await self.target.aclose()
+        try:
+            if self.respond and hasattr(self.respond, "aclose"):
+                await self.respond.aclose()
+        finally:
+            if self.target and hasattr(self.target, "aclose"):
+                await self.target.aclose()
