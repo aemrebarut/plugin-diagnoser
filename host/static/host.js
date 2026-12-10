@@ -35,7 +35,7 @@ function drawEvent(event) {
   if (event.kind === "chat.message") {
     const log = el("messages");
     const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 100;
-    log.querySelector(".empty-state")?.remove();
+    log.querySelector(":scope > .empty-state")?.remove();
     const row = node("article", "message", "");
     row.dataset.role = d.role;
     row.append(node("div", "message-role", d.role === "assistant" ? "Assistant" : d.source === "widget" ? "Plugin panel" : "You"),
