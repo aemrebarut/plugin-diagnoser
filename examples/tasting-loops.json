@@ -1,0 +1,17 @@
+{
+  "name": "tasting-loops",
+  "target": "Tasting Loops (isolated Work service)",
+  "connection": {
+    "url": "http://127.0.0.1:0/mcp",
+    "bearerEnv": "PD_TASTING_LOOPS_TOKEN"
+  },
+  "prompt": "Name this plugin, rank the first three names, save, and show me the next three.",
+  "open": {"name": "taste.panel", "arguments": {}},
+  "expectedOutcome": "Three distinct names render. One submitted preference is accepted. A different three-name board becomes visible in the same session.",
+  "steps": [
+    "Ask to name the plugin and open its naming panel.",
+    "Wait for three distinct candidate names and record them.",
+    "Set both placements, save once, and verify one accepted rank receipt for this session.",
+    "Ask for the next three. Record the new visible names and compare with the first board."
+  ]
+}
