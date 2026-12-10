@@ -1,0 +1,17 @@
+{
+  "runId": "a0ad1380b95caf96d3d28b339f7a74f0",
+  "scenario": "handoff",
+  "matchingComposerMessages": 1,
+  "event": {
+    "seq": 2,
+    "runId": "a0ad1380b95caf96d3d28b339f7a74f0",
+    "at": "2026-12-10T21:59:05.607212+00:00",
+    "kind": "chat.message",
+    "data": {
+      "role": "user",
+      "content": "pd-e3326fe906280767e8a2211f",
+      "source": "composer"
+    }
+  },
+  "actorEvidence": "Operator reported that ChatGPT sent the message. Native action trace and screenshot were not collected."
+}
