@@ -200,3 +200,22 @@ class ParentCommentaryTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(ConversationError, "ID mismatch"):
                     await self.respond()
                 self.assertEqual([entry.args[0] for entry in self.observe.await_args_list], ["assistant.provider.turn_started"])
+
+
+class ModelSelectionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_successful_delivery_only_replays_its_original_selection(self):
+        from .agent import Session
+        session = Session()
+        session._parent = AsyncMock()
+        session._parent.complete.return_value = "Ready."
+        history = [{"role": "user", "content": "Open"}]
+        arguments = (history, [], AsyncMock(), AsyncMock())
+        try:
+            self.assertEqual(await session(*arguments, model="a"), "Ready.")
+            self.assertEqual(await session(*arguments, model="a"), "Ready.")
+            with self.assertRaisesRegex(ValueError, "different model"):
+                await session(*arguments, model="b")
+            self.assertEqual(session._parent.complete.await_count, 1)
+            self.assertEqual(session._parent.complete.await_args.kwargs, {"model": "a"})
+        finally:
+            await session.aclose()

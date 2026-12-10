@@ -1,6 +1,7 @@
 """Host entry point. All target operations go through this turn's callback."""
 
 import asyncio
+from functools import partial
 import uuid
 
 from . import codex_backend, tasting_work
@@ -151,15 +152,18 @@ class Session:
         self._closed = False
         self._last_history = []
         self._last_reply = None
+        self._last_model = ""
         self._active = None
 
-    async def __call__(self, history, tools, call_tool, emit):
+    async def __call__(self, history, tools, call_tool, emit, *, model=""):
         async with self._lock:
             if self._closed:
                 raise ConversationError("This run's provider session is closed.")
             messages = [{"role": m["role"], "content": m["content"]} for m in history]
             if self._last_reply is not None and messages == self._last_history:
                 # A repeated delivery of the same host history must not replay target writes.
+                if model != self._last_model:
+                    raise ValueError("This message already completed with a different model selection.")
                 return self._last_reply
             old_len = len(self._last_history)
             appended = [m["role"] for m in messages[old_len:]]
@@ -168,7 +172,8 @@ class Session:
                 raise ConversationError("Expected exactly one new customer or panel message in the same run.")
             self._active = asyncio.current_task()
             try:
-                reply = await run_turn(messages[-1:], tools, call_tool, emit, complete=self._parent.complete,
+                complete = partial(self._parent.complete, model=model) if model else self._parent.complete
+                reply = await run_turn(messages[-1:], tools, call_tool, emit, complete=complete,
                                        assignment=codex_backend.assignment, work=self._work)
             except ProviderTurnFailed:
                 self._last_history, self._last_reply = messages, None
@@ -180,6 +185,7 @@ class Session:
             finally:
                 self._active = None
             self._last_history, self._last_reply = messages, reply
+            self._last_model = model
             return reply
 
     async def aclose(self):

@@ -86,6 +86,27 @@ class Rpc:
                 await self.proc.wait()
 
 
+async def picker_models():
+    """Read the installed Codex provider's normal picker without creating a thread."""
+    binary, _ = codex._executable()
+    flags = [arg for feature in codex._DISABLED for arg in ("--disable", feature)]
+    with tempfile.TemporaryDirectory(prefix="pd-models-") as directory:
+        rpc = await Rpc.start(binary, directory, flags)
+        try:
+            options = {}
+            params = {"modelProvider": "openai", "includeHidden": False}
+            while True:
+                page = await rpc.request("model/list", params)
+                for item in page["data"]:
+                    if not item["hidden"] and item["model"]:
+                        options[item["model"]] = item["displayName"] or item["model"]
+                if not page.get("nextCursor"):
+                    return options
+                params["cursor"] = page["nextCursor"]
+        finally:
+            await rpc.close()
+
+
 class Parent:
     def __init__(self):
         self.temp = None
@@ -93,6 +114,7 @@ class Parent:
         self.server = None
         self.connections = set()
         self.thread_id = None
+        self.default_model = None
         self.tools = None
         self.call = None
         self.ready = None
@@ -161,13 +183,14 @@ class Parent:
             params["model"] = model
         result = await self.rpc.request("thread/start", params)
         self.thread_id = str(UUID(result["thread"]["id"]))
+        self.default_model = result["model"]
         if not result["thread"].get("ephemeral") or result["modelProvider"] != "openai":
             raise ConversationError("Codex parent did not confirm an ephemeral OpenAI thread.")
         await self._observe("assistant.backend.started", {"backend": "codex app-server", "cliVersion": version,
                             "model": result["model"], "providerThreadId": self.thread_id,
                             "ephemeral": True, "mcpServers": sorted(enabled)})
 
-    async def complete(self, messages, tools, call, instructions, observe):
+    async def complete(self, messages, tools, call, instructions, observe, *, model=""):
         self.call, self.observe, self.ready = call, observe, asyncio.Event()
         try:
             if not self.rpc:
@@ -175,11 +198,14 @@ class Parent:
             elif tools != self.tools:
                 raise ConversationError("Run tool catalog changed during the active provider thread.")
             text = messages[-1]["content"]
-            req = {"threadId": self.thread_id, "input": [{"type": "text", "text": text, "text_elements": []}]}
+            # A turn override can stick in Codex. Explicitly restore the model the
+            # provider resolved at thread creation when the host default is selected.
+            req = {"threadId": self.thread_id, "model": model or self.default_model,
+                   "input": [{"type": "text", "text": text, "text_elements": []}]}
             started = await self.rpc.request("turn/start", req)
             turn_id = started["turn"]["id"]
             receipt = {"providerThreadId": self.thread_id, "providerTurnId": turn_id,
-                       "turnNumber": self.turns + 1, "newMessages": 1}
+                       "turnNumber": self.turns + 1, "newMessages": 1, "requestedModel": req["model"]}
             final = None
             confirmed = False
             commentary_ids = set()

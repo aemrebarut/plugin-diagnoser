@@ -5,6 +5,8 @@ import os
 import re
 import secrets
 
+_INHERIT_MODEL = object()
+
 
 def visible(tool, audience):
     meta = tool.get("_meta") or {}
@@ -17,11 +19,13 @@ def widget_uri(value):
 
 
 class Run:
-    def __init__(self, scenario, request, target, respond, config):
+    def __init__(self, scenario, request, target, respond, config, *, models=None):
         self.id = secrets.token_hex(16)
         self.scenario = scenario
         self.target = target
         self.respond = respond
+        self.models = {"": "Host default", **(models or {})}
+        self.selected_model = ""
         self.secret = os.environ.get(config.get("connection", {}).get("bearerEnv", ""), "")
         self.request = self.scrub(request)
         self.tools = {}
@@ -55,8 +59,13 @@ class Run:
     async def emit(self, kind, data):
         self.record(kind, data)
 
-    def enqueue(self, content, source):
-        event = self.record("chat.message", {"role": "user", "content": content, "source": source})
+    def enqueue(self, content, source, *, model=_INHERIT_MODEL):
+        if model is _INHERIT_MODEL:
+            model = self.selected_model
+        if not isinstance(model, str) or model not in self.models:
+            raise ValueError("Unknown model selection. Choose an ID from modelOptions.")
+        self.selected_model = model
+        event = self.record("chat.message", {"role": "user", "content": content, "source": source, "model": model})
         if self.respond is None:
             self.record("handoff.observed", {"source": source})
             return
@@ -72,8 +81,9 @@ class Run:
             self.state = "responding"
             self.record("assistant.started", turn)
             try:
+                model = message["data"]["model"]
                 answer = await self.respond(list(self.history), [t for t in self.tools.values() if visible(t, "model")],
-                                            self.assistant_call, self.emit)
+                                            self.assistant_call, self.emit, **({"model": model} if model else {}))
                 if not isinstance(answer, str) or not answer.strip():
                     raise ValueError("Assistant returned empty text")
                 self.record("chat.message", {**turn, "role": "assistant", "source": "assistant", "content": answer})

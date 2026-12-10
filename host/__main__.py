@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import json
+import logging
 from pathlib import Path
 
 from aiohttp import web
@@ -26,6 +27,16 @@ def make_app(args):
     shell = (STATIC / "index.html").read_bytes()
     script = (STATIC / "host.js").read_bytes()
     runs = {}
+    models = {}
+
+    async def load_models(app):
+        if Session is not None:
+            from conversation.thread import picker_models
+            try:
+                models.update(await asyncio.wait_for(picker_models(), timeout=10))
+            except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
+                logging.getLogger(__name__).warning("Codex model list unavailable (%s); using host default.",
+                                                    type(exc).__name__)
 
     @web.middleware
     async def local(request, handler):
@@ -61,7 +72,7 @@ def make_app(args):
         prompt = body.get("request")
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("request must contain text")
-        run = Run(scenario_name, prompt, None, Session() if Session else None, config)
+        run = Run(scenario_name, prompt, None, Session() if Session else None, config, models=models)
         if args.scenario:
             try:
                 run.target = Target.from_file(args.scenario)
@@ -119,6 +130,8 @@ def make_app(args):
         # publication since its cursor, even when two tool calls finish between polls.
         panels = [p for p in run.panels if p["revision"] > after] if after else run.panels[-1:]
         return web.json_response({"runId": run.id, "scenario": run.scenario, "request": run.request,
+                                  "modelOptions": [{"id": key, "label": label} for key, label in run.models.items()],
+                                  "selectedModel": run.selected_model,
                                   "state": run.state, "handoffOnly": run.respond is None, "events": rows,
                                   "panels": panels})
 
@@ -130,7 +143,7 @@ def make_app(args):
             raise ValueError("Message must contain text")
         if run.respond and not run.tools:
             return web.json_response({"error": "Target discovery failed; see the timeline."}, status=409)
-        run.enqueue(content, "composer")
+        run.enqueue(content, "composer", model=body.get("model", run.selected_model))
         return web.json_response({"accepted": True}, status=202)
 
     async def widget(request):
@@ -209,6 +222,7 @@ def make_app(args):
     async def cleanup(app):
         await asyncio.gather(*(run.close() for run in runs.values()))
 
+    app.on_startup.append(load_models)
     app.on_cleanup.append(cleanup)
     app.add_routes([web.post("/runs", create), web.get("/runs/{id}", page), web.delete("/runs/{id}", delete),
                     web.get("/runs/{id}/events", events), web.get("/runs/{id}/state", state),
