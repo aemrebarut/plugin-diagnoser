@@ -1,0 +1,26 @@
+<link rel="stylesheet" href="{{assets}}/{{label}}/panel.css">
+<p id="swatch">Sample color</p>
+<img id="photo" alt="Fixture square" src="{{assets}}/{{label}}/square.svg">
+<p>Bundle: <output id="bundle">pending</output></p>
+<script src="{{assets}}/{{label}}/panel.js"></script>
+<p>API: <output id="api">pending</output></p>
+<p>Without CORS: <output id="cors">pending</output></p>
+<p>Rejected preflight: <output id="preflight">pending</output></p>
+<p>Undeclared: <output id="outside">pending</output></p>
+<script>
+async function show(name, url, options) {
+  try {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    id(name).textContent = data.value;
+  } catch (error) {
+    id(name).textContent = "unreadable";
+  }
+}
+Promise.all([
+  show("api", "{{api}}/{{label}}/data"),
+  show("cors", "{{nocors}}/{{label}}/data"),
+  show("preflight", "{{api}}/{{label}}/preflight", {headers: {"X-Fixture-Probe": "fruit"}}),
+  show("outside", "{{outside}}/{{label}}/data"),
+]).then(() => document.body.dataset.settled = "yes");
+</script>

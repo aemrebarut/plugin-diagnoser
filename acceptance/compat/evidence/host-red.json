@@ -1,0 +1,196 @@
+{
+  "utc": "2026-12-10T21:51:06.536908+00:00",
+  "commit": "67f3a33813ed75418cd5bec76e6c911de3896077",
+  "changesToHost": "",
+  "browser": "157.0.8103.81",
+  "run": "210ee1151411d871dec36f27753a5171",
+  "origins": {
+    "assets": "http://127.0.0.1:60944",
+    "api": "http://127.0.0.1:60947",
+    "nocors": "http://127.0.0.1:60949",
+    "outside": "http://127.0.0.1:60951"
+  },
+  "apiValue": "apricot-ae8abe679d",
+  "widgets": {
+    "a": {
+      "result": "a",
+      "bundle": "pending",
+      "api": "unreadable",
+      "cors": "unreadable",
+      "outside": "unreadable",
+      "image": [
+        0,
+        0
+      ],
+      "color": "rgb(0, 0, 0)",
+      "violations": [
+        {
+          "directive": "style-src-elem",
+          "uri": "http://127.0.0.1:60944/a/panel.css"
+        },
+        {
+          "directive": "img-src",
+          "uri": "http://127.0.0.1:60944/a/square.svg"
+        },
+        {
+          "directive": "script-src-elem",
+          "uri": "http://127.0.0.1:60944/a/panel.js"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60947/a/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60949/a/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60951/a/data"
+        }
+      ]
+    },
+    "b": {
+      "result": "b",
+      "bundle": "pending",
+      "api": "unreadable",
+      "cors": "unreadable",
+      "outside": "unreadable",
+      "image": [
+        0,
+        0
+      ],
+      "color": "rgb(0, 0, 0)",
+      "violations": [
+        {
+          "directive": "style-src-elem",
+          "uri": "http://127.0.0.1:60944/b/panel.css"
+        },
+        {
+          "directive": "img-src",
+          "uri": "http://127.0.0.1:60944/b/square.svg"
+        },
+        {
+          "directive": "script-src-elem",
+          "uri": "http://127.0.0.1:60944/b/panel.js"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60947/b/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60949/b/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60951/b/data"
+        }
+      ]
+    },
+    "c": {
+      "result": "c",
+      "button": "selected"
+    }
+  },
+  "originReceipts": [],
+  "corsConsole": [],
+  "iframeDocuments": [
+    {
+      "url": "http://127.0.0.1:60955/runs/210ee1151411d871dec36f27753a5171/widget?uri=ui%3A%2F%2Fcompat%2Fa.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "url": "http://127.0.0.1:60955/runs/210ee1151411d871dec36f27753a5171/widget?uri=ui%3A%2F%2Fcompat%2Fb.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "url": "http://127.0.0.1:60955/runs/210ee1151411d871dec36f27753a5171/widget?uri=ui%3A%2F%2Fcompat%2Fc.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    }
+  ],
+  "credentialChecks": {
+    "exposures": [],
+    "requestsInspected": 51,
+    "authenticatedMcpMethods": {
+      "POST": 9
+    }
+  },
+  "browserFixtureRequests": [
+    "http://127.0.0.1:60944/a/panel.css",
+    "http://127.0.0.1:60944/a/square.svg",
+    "http://127.0.0.1:60944/a/panel.js",
+    "http://127.0.0.1:60944/b/panel.css",
+    "http://127.0.0.1:60944/b/square.svg",
+    "http://127.0.0.1:60944/b/panel.js"
+  ],
+  "targetOpens": [
+    "a",
+    "b",
+    "c"
+  ],
+  "hostEvents": [
+    {
+      "seq": 8,
+      "kind": "assistant.backend.started",
+      "backend": "codex app-server",
+      "cliVersion": "0.175.0"
+    },
+    {
+      "seq": 11,
+      "kind": "tool.call",
+      "name": "open_a",
+      "caller": "assistant"
+    },
+    {
+      "seq": 13,
+      "kind": "widget.published",
+      "uri": "ui://compat/a.html",
+      "name": "open_a",
+      "caller": "assistant"
+    },
+    {
+      "seq": 18,
+      "kind": "widget.ready",
+      "uri": "ui://compat/a.html"
+    },
+    {
+      "seq": 29,
+      "kind": "tool.call",
+      "name": "open_b",
+      "caller": "assistant"
+    },
+    {
+      "seq": 31,
+      "kind": "widget.published",
+      "uri": "ui://compat/b.html",
+      "name": "open_b",
+      "caller": "assistant"
+    },
+    {
+      "seq": 36,
+      "kind": "widget.ready",
+      "uri": "ui://compat/b.html"
+    },
+    {
+      "seq": 47,
+      "kind": "tool.call",
+      "name": "open_c",
+      "caller": "assistant"
+    },
+    {
+      "seq": 49,
+      "kind": "widget.published",
+      "uri": "ui://compat/c.html",
+      "name": "open_c",
+      "caller": "assistant"
+    },
+    {
+      "seq": 54,
+      "kind": "widget.ready",
+      "uri": "ui://compat/c.html"
+    }
+  ],
+  "result": "fail",
+  "error": "declared external JavaScript did not execute"
+}

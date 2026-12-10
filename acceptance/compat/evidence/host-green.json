@@ -1,0 +1,225 @@
+{
+  "utc": "2026-12-10T21:51:06.536963+00:00",
+  "commit": "8074eae78c507859a0b1ad024336e467f74a1177",
+  "changesToHost": "",
+  "browser": "157.0.8103.81",
+  "run": "5d0157038bec6ba18f0a90fd3947ce6e",
+  "origins": {
+    "assets": "http://127.0.0.1:60945",
+    "api": "http://127.0.0.1:60946",
+    "nocors": "http://127.0.0.1:60948",
+    "outside": "http://127.0.0.1:60950"
+  },
+  "apiValue": "apricot-103a369abc",
+  "widgets": {
+    "a": {
+      "result": "a",
+      "bundle": "bundle executed",
+      "api": "apricot-103a369abc",
+      "cors": "unreadable",
+      "outside": "unreadable",
+      "image": [
+        7,
+        5
+      ],
+      "color": "rgb(19, 73, 121)",
+      "violations": [
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60950/a/data"
+        }
+      ]
+    },
+    "b": {
+      "result": "b",
+      "bundle": "pending",
+      "api": "unreadable",
+      "cors": "unreadable",
+      "outside": "unreadable",
+      "image": [
+        0,
+        0
+      ],
+      "color": "rgb(0, 0, 0)",
+      "violations": [
+        {
+          "directive": "style-src-elem",
+          "uri": "http://127.0.0.1:60945/b/panel.css"
+        },
+        {
+          "directive": "img-src",
+          "uri": "http://127.0.0.1:60945/b/square.svg"
+        },
+        {
+          "directive": "script-src-elem",
+          "uri": "http://127.0.0.1:60945/b/panel.js"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60946/b/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60948/b/data"
+        },
+        {
+          "directive": "connect-src",
+          "uri": "http://127.0.0.1:60950/b/data"
+        }
+      ]
+    },
+    "c": {
+      "result": "c",
+      "button": "selected"
+    }
+  },
+  "originReceipts": [
+    {
+      "origin": "assets",
+      "path": "/a/panel.css",
+      "status": 200,
+      "cors": null,
+      "originHeader": null,
+      "fetchMode": "no-cors",
+      "authorization": false
+    },
+    {
+      "origin": "assets",
+      "path": "/a/square.svg",
+      "status": 200,
+      "cors": null,
+      "originHeader": null,
+      "fetchMode": "no-cors",
+      "authorization": false
+    },
+    {
+      "origin": "assets",
+      "path": "/a/panel.js",
+      "status": 200,
+      "cors": null,
+      "originHeader": null,
+      "fetchMode": "no-cors",
+      "authorization": false
+    },
+    {
+      "origin": "api",
+      "path": "/a/data",
+      "status": 200,
+      "cors": "*",
+      "originHeader": "null",
+      "fetchMode": "cors",
+      "authorization": false
+    },
+    {
+      "origin": "nocors",
+      "path": "/a/data",
+      "status": 200,
+      "cors": null,
+      "originHeader": "null",
+      "fetchMode": "cors",
+      "authorization": false
+    }
+  ],
+  "corsConsole": [
+    "Access to fetch at 'http://127.0.0.1:60948/a/data' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource."
+  ],
+  "iframeDocuments": [
+    {
+      "url": "http://127.0.0.1:60956/runs/5d0157038bec6ba18f0a90fd3947ce6e/widget?uri=ui%3A%2F%2Fcompat%2Fa.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' http://127.0.0.1:60945; style-src 'unsafe-inline' http://127.0.0.1:60945; img-src data: blob: http://127.0.0.1:60945; font-src data: http://127.0.0.1:60945; media-src http://127.0.0.1:60945; connect-src http://127.0.0.1:60946 http://127.0.0.1:60948; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "url": "http://127.0.0.1:60956/runs/5d0157038bec6ba18f0a90fd3947ce6e/widget?uri=ui%3A%2F%2Fcompat%2Fb.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "url": "http://127.0.0.1:60956/runs/5d0157038bec6ba18f0a90fd3947ce6e/widget?uri=ui%3A%2F%2Fcompat%2Fc.html",
+      "csp": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src 'none'; connect-src 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    }
+  ],
+  "credentialChecks": {
+    "exposures": [],
+    "requestsInspected": 52,
+    "authenticatedMcpMethods": {
+      "POST": 9
+    }
+  },
+  "browserFixtureRequests": [
+    "http://127.0.0.1:60945/a/panel.css",
+    "http://127.0.0.1:60945/a/square.svg",
+    "http://127.0.0.1:60945/a/panel.js",
+    "http://127.0.0.1:60946/a/data",
+    "http://127.0.0.1:60948/a/data",
+    "http://127.0.0.1:60945/b/panel.css",
+    "http://127.0.0.1:60945/b/square.svg",
+    "http://127.0.0.1:60945/b/panel.js"
+  ],
+  "targetOpens": [
+    "a",
+    "b",
+    "c"
+  ],
+  "hostEvents": [
+    {
+      "seq": 8,
+      "kind": "assistant.backend.started",
+      "backend": "codex app-server",
+      "cliVersion": "0.175.0"
+    },
+    {
+      "seq": 11,
+      "kind": "tool.call",
+      "name": "open_a",
+      "caller": "assistant"
+    },
+    {
+      "seq": 13,
+      "kind": "widget.published",
+      "uri": "ui://compat/a.html",
+      "name": "open_a",
+      "caller": "assistant"
+    },
+    {
+      "seq": 18,
+      "kind": "widget.ready",
+      "uri": "ui://compat/a.html"
+    },
+    {
+      "seq": 29,
+      "kind": "tool.call",
+      "name": "open_b",
+      "caller": "assistant"
+    },
+    {
+      "seq": 31,
+      "kind": "widget.published",
+      "uri": "ui://compat/b.html",
+      "name": "open_b",
+      "caller": "assistant"
+    },
+    {
+      "seq": 36,
+      "kind": "widget.ready",
+      "uri": "ui://compat/b.html"
+    },
+    {
+      "seq": 47,
+      "kind": "tool.call",
+      "name": "open_c",
+      "caller": "assistant"
+    },
+    {
+      "seq": 49,
+      "kind": "widget.published",
+      "uri": "ui://compat/c.html",
+      "name": "open_c",
+      "caller": "assistant"
+    },
+    {
+      "seq": 54,
+      "kind": "widget.ready",
+      "uri": "ui://compat/c.html"
+    }
+  ],
+  "result": "pass"
+}

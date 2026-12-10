@@ -1,0 +1,132 @@
+{
+  "utc": "2026-12-10T21:53:31.829455+00:00",
+  "commit": "63c30abc01f5409a2f46437554c0da9b2ffa2057",
+  "fixtureSha256": {
+    "index.html": "b2faf73072542a1ae1d4f95a982dfbe17046a89f6ad4771bc2eb78aeb165695d",
+    "widget.html": "ad00c38871595de9c54b80d0cf880775214ac8ed094b0a5a2cf976e96f9338a2"
+  },
+  "browser": "157.0.8103.81",
+  "widgetUrl": "http://127.0.0.1:63477/widget.html",
+  "steps": [
+    {
+      "step": "first mount",
+      "run": "A",
+      "widget": "A",
+      "visibleSelection": "None",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "save acknowledged",
+      "run": "A",
+      "widget": "A",
+      "visibleSelection": "fruit-37aa69a9",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "remount after unsaved edit",
+      "run": "A",
+      "widget": "A",
+      "visibleSelection": "fruit-37aa69a9",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Run",
+      "run": "B",
+      "widget": "A",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "save acknowledged",
+      "run": "B",
+      "widget": "A",
+      "visibleSelection": "fruit-7f73383c",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "switch Widget",
+      "run": "B",
+      "widget": "B",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "save acknowledged",
+      "run": "B",
+      "widget": "B",
+      "visibleSelection": "fruit-1a96edff",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "switch Run",
+      "run": "A",
+      "widget": "B",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "save acknowledged",
+      "run": "A",
+      "widget": "B",
+      "visibleSelection": "fruit-c7b18290",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "switch Widget",
+      "run": "A",
+      "widget": "A",
+      "visibleSelection": "fruit-37aa69a9",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Run",
+      "run": "B",
+      "widget": "A",
+      "visibleSelection": "fruit-7f73383c",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Widget",
+      "run": "B",
+      "widget": "B",
+      "visibleSelection": "fruit-1a96edff",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Run",
+      "run": "A",
+      "widget": "B",
+      "visibleSelection": "fruit-c7b18290",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "reload document",
+      "run": "A",
+      "widget": "A",
+      "visibleSelection": "None",
+      "priorFrameDetached": null
+    },
+    {
+      "step": "switch Widget",
+      "run": "A",
+      "widget": "B",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Run",
+      "run": "B",
+      "widget": "B",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    },
+    {
+      "step": "switch Widget",
+      "run": "B",
+      "widget": "A",
+      "visibleSelection": "None",
+      "priorFrameDetached": true
+    }
+  ],
+  "result": "pass"
+}

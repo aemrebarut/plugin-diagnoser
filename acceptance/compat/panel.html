@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Compatibility fixture</title>
+<h1>Widget {{label}}</h1>
+<p>Tool result: <output id="result">waiting</output></p>
+<script>
+const id = name => document.getElementById(name);
+const blocked = [];
+addEventListener("securitypolicyviolation", e => {
+  blocked.push({directive: e.effectiveDirective, uri: e.blockedURI});
+});
+addEventListener("message", ({data, source}) => {
+  if (source !== parent || data?.jsonrpc !== "2.0") return;
+  if (data.id === 1 && data.result) {
+    parent.postMessage({jsonrpc: "2.0", method: "ui/notifications/initialized"}, "*");
+  }
+  if (data.method === "ui/notifications/tool-result") {
+    id("result").textContent = data.params.structuredContent.label;
+  }
+});
+parent.postMessage({jsonrpc: "2.0", id: 1, method: "ui/initialize",
+  params: {protocolVersion: "2026-01-26", appInfo: {name: "Fixture", version: "1"}, appCapabilities: {}}}, "*");
+</script>
+{{body}}
+</html>
