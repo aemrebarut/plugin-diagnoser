@@ -4,6 +4,7 @@ import asyncio
 from functools import lru_cache
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -23,12 +24,27 @@ class RateLimited(ConversationError):
 @lru_cache(maxsize=4)
 def _version(executable):
     reply = subprocess.run([executable, "--version"], capture_output=True, text=True, timeout=5)
-    return reply.stdout.strip().split()[-1] if reply.returncode == 0 else "unknown"
+    match = re.fullmatch(r"codex-cli (\d+\.\d+\.\d+)(?:[-+][\w.-]+)?\s*", reply.stdout)
+    return match[1] if reply.returncode == 0 and match else "unknown"
+
+
+def _executable():
+    configured = os.environ.get("PD_CODEX_BIN")
+    candidates = [shutil.which(configured)] if configured else (
+        shutil.which("codex", path=directory) for directory in os.get_exec_path()
+    )
+    for path in candidates:
+        if path:
+            version = _version(path)
+            if version != "unknown" and tuple(map(int, version.split("."))) >= (0, 175, 0):
+                return path, version
+    raise ConversationError("Codex CLI 0.175.0+ is required for the isolated tool runtime. "
+                            "Set PD_CODEX_BIN to the authenticated CLI executable.")
 
 
 def _failure(output):
     # Never include provider bodies, prompt text, or MCP logs in public events.
-    if b"429" in output or b"rate_limit_exceeded" in output:
+    if b"429 Too Many Requests" in output or b"rate_limit_exceeded" in output:
         return RateLimited("Model provider rate-limited this request (HTTP 429).")
     if b"model_not_found" in output:
         return ConversationError("Model is unavailable for this Codex login.")
@@ -48,11 +64,8 @@ _DISABLED = (
 _BRIDGE = Path(__file__).resolve().with_name("stdio_bridge.py")
 
 
-async def _exec(directory, instructions, prompt, mcp_config="{}", observe=None):
-    executable = shutil.which(os.environ.get("PD_CODEX_BIN", "codex"))
-    if not executable:
-        raise ConversationError("Install Codex CLI and run codex login on the host.")
-    version = _version(executable)
+async def _exec(directory, instructions, prompt, mcp_config="{}", observe=None, schema=None):
+    executable, version = _executable()
     if observe:
         await observe("assistant.backend.started", {"backend": "codex exec", "cliVersion": version,
                       "model": os.environ.get("PD_CODEX_MODEL", "CLI default"), "provider": "openai",
@@ -70,9 +83,12 @@ async def _exec(directory, instructions, prompt, mcp_config="{}", observe=None):
         "project_doc_max_bytes": "0", "model_reasoning_effort": '"low"',
         "mcp_servers": mcp_config, "model_instructions_file": json.dumps(str(system_prompt)),
     }
-    if version != "0.144.1":
-        settings["agents.enabled"] = "false"
-        flags.extend(["--disable", "mcp_lazy_stdio_startup"])
+    settings["agents.enabled"] = "false"
+    flags.extend(["--disable", "mcp_lazy_stdio_startup"])
+    if schema:
+        schema_file = directory / "output-schema.json"
+        schema_file.write_text(json.dumps(schema))
+        flags.extend(["--output-schema", str(schema_file)])
     for key, value in settings.items():
         flags.extend(["-c", f"{key}={value}"])
     if model := os.environ.get("PD_CODEX_MODEL"):
@@ -99,18 +115,12 @@ async def _exec(directory, instructions, prompt, mcp_config="{}", observe=None):
     return answer.read_text().strip()
 
 
-async def assignment(task):
+async def assignment(task, schema):
     with tempfile.TemporaryDirectory(prefix="pd-worker-") as directory:
         instructions = ("You are an independent worker for a disposable plugin session. "
                         "Complete only the supplied assignment. Return its requested compact result. "
                         "Use no tools. You cannot access the parent chat or target.")
-        for attempt in range(3):
-            try:
-                return await _exec(directory, instructions, task)
-            except RateLimited:
-                if attempt == 2:
-                    raise
-                await asyncio.sleep(3 * 2**attempt)
+        return await _exec(directory, instructions, task, schema=schema)
 
 
 async def _serve(reader, writer, tools, call, observe):
