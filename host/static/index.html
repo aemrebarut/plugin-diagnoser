@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin Diagnoser · Run workspace</title><link rel="stylesheet" href="/static/mock.css">
+<script src="/static/host.js" defer></script></head>
+<body>
+<header class="app-header"><div class="brand">Plugin Diagnoser</div><span class="run-id" id="run-id"></span></header>
+<main class="workspace">
+  <header class="run-header"><div><span class="eyebrow" id="scenario"></span><h1 id="request">Loading run…</h1></div><div class="run-progress"><span class="status" id="status" role="status"></span><a id="latest-event" href="#timeline">Run timeline</a></div></header>
+  <nav class="run-navigation" aria-label="Run sections"><a href="#conversation">Conversation</a><a href="#panel">Panel</a><a href="#timeline">Timeline</a></nav>
+  <div class="workbench">
+    <section class="chat-pane" id="conversation" tabindex="-1"><header class="pane-header"><h2>Conversation</h2></header>
+      <div class="messages" id="messages" tabindex="0" role="log" aria-label="Conversation"><p class="empty-state">Send a message to start the conversation.</p></div>
+      <form class="composer"><textarea data-testid="composer" aria-label="Message" placeholder="Message the assistant…" rows="1" required></textarea><button type="submit" data-testid="send" aria-label="Send message"><span aria-hidden="true">↑</span></button></form>
+    </section>
+    <section class="plugin-pane" id="panel" tabindex="-1"><header class="pane-header"><h2>Plugin panel</h2><span class="status" id="panel-status"></span></header>
+      <div class="panel-body"><p id="panel-empty" class="empty-state">The plugin panel will appear when the assistant opens it.</p></div>
+    </section>
+  </div>
+  <details class="timeline-pane" id="timeline" tabindex="-1"><summary class="pane-header"><h2>Run timeline</h2><span id="event-count"></span></summary><ol class="event-list" id="events" tabindex="0" aria-label="Run events"></ol></details>
+  <p id="error" role="alert" hidden></p>
+</main></body></html>
