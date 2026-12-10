@@ -1,0 +1,11 @@
+{
+  "name": "openai-dice",
+  "connection": {
+    "url": "http://127.0.0.1:9462/mcp"
+  },
+  "open": {
+    "name": "call_server_tool",
+    "arguments": {}
+  },
+  "prompt": "Open the Call Server Tool dice roller so I can roll a six-sided die myself."
+}

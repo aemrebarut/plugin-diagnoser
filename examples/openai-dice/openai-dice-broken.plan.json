@@ -1,0 +1,18 @@
+{
+  "scenario": "openai-dice-broken",
+  "request": "Open the Call Server Tool dice roller so I can roll a six-sided die myself.",
+  "checks": [
+    {
+      "label": "Dice roller opened",
+      "tool": "call_server_tool",
+      "caller": "assistant"
+    },
+    {
+      "label": "Roll shows a six-sided die",
+      "afterClick": "button:text-is(\"Roll\")",
+      "selector": "#call-server-tool-root span.text-blue-500",
+      "expectedText": "on a d6",
+      "suggestion": "Render the die label from the sides returned by the roll tool instead of a hard-coded value."
+    }
+  ]
+}

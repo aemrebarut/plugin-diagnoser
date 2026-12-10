@@ -1,0 +1,62 @@
+{
+  "source": "https://github.com/openai/openai-apps-sdk-examples.git",
+  "revision": "18cc38e78a968712c357bacdc3c79fead5bfc6b4",
+  "chrome": "157.0.8103.81",
+  "driver": "Playwright",
+  "runs": [
+    {
+      "scenario": "openai-dice",
+      "runId": "022f431a560b8471b5bea90b807f9bc2",
+      "url": "http://127.0.0.1:9460/runs/022f431a560b8471b5bea90b807f9bc2",
+      "opener": {
+        "name": "call_server_tool",
+        "caller": "assistant",
+        "call": 11,
+        "result": 12
+      },
+      "roll": {
+        "name": "call_server_tool__roll_dice",
+        "caller": "widget",
+        "call": 25,
+        "result": 26,
+        "sides": 6,
+        "rolled": 6
+      },
+      "model": "gpt-6.2-sol",
+      "backend": "codex app-server",
+      "resourceSha256": "770f9ba33802bcb884703657717c47874b09b895cb7b4a0003b4c83d93ac6788",
+      "labelBefore": null,
+      "labelExpected": "on a d6",
+      "labelObserved": "on a d6",
+      "verdict": "pass",
+      "cliVersion": "0.175.0"
+    },
+    {
+      "scenario": "openai-dice-broken",
+      "runId": "dbffa2fcf1ee17d084e6e05330154fe4",
+      "url": "http://127.0.0.1:9461/runs/dbffa2fcf1ee17d084e6e05330154fe4",
+      "opener": {
+        "name": "call_server_tool",
+        "caller": "assistant",
+        "call": 11,
+        "result": 12
+      },
+      "roll": {
+        "name": "call_server_tool__roll_dice",
+        "caller": "widget",
+        "call": 23,
+        "result": 24,
+        "sides": 6,
+        "rolled": 5
+      },
+      "model": "gpt-6.2-sol",
+      "backend": "codex app-server",
+      "resourceSha256": "d7df65b6401b0054d97efe83db9ffe4cffc05985abf2d791ee070588c73a9e56",
+      "labelBefore": null,
+      "labelExpected": "on a d6",
+      "labelObserved": "on a d20",
+      "verdict": "expected_failure_detected",
+      "cliVersion": "0.175.0"
+    }
+  ]
+}

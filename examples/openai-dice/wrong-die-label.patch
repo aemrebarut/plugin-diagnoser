@@ -1,0 +1,11 @@
+diff --git a/src/call-server-tool/App.tsx b/src/call-server-tool/App.tsx
+index e176e6d..5e2ce55 100644
+--- a/src/call-server-tool/App.tsx
++++ b/src/call-server-tool/App.tsx
+@@ -136,5 +136,5 @@ export default function App() {
+           <div className="mb-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-lg">
+             <span className="text-3xl font-bold text-blue-700">{result.rolled}</span>
+-            <span className="text-sm text-blue-500 ml-2">on a d{result.sides}</span>
++            <span className="text-sm text-blue-500 ml-2">on a d20</span>
+           </div>
+         )}
