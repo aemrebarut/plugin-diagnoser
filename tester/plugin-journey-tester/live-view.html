@@ -11,6 +11,8 @@
   header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   h1 { font-size:1.1rem; margin:0; } h2 { font-size:1rem; margin:12px 0 3px; }
   p,ul { margin:4px 0; } ul { padding-left:1.4rem; }
+  #checks { padding-left:1.5rem; margin:4px 0; }
+  #checks [data-check="Checking"], #checks [data-check="Failed"] { font-weight:600; }
   #id { font:12px ui-monospace,monospace; overflow-wrap:anywhere; opacity:.8; }
   figure { margin:10px 0; }
   #frame { display:block; width:100%; height:auto; max-height:76vh; object-fit:contain; background:#eff1f0; }
@@ -27,6 +29,10 @@
   <p role="status"><span id="status">Connecting</span><span id="driver"></span></p>
   <div id="choose" hidden><label>Run ID <input id="chosen" required pattern="[a-zA-Z0-9_\-]{1,100}" autocomplete="off"></label> <button id="open" type="button">Show browser</button></div>
   <p id="progress" hidden></p>
+  <section id="diagnosis" hidden aria-label="Test diagnosis">
+    <h2>Test diagnosis</h2><p id="journey"></p><ol id="checks"></ol>
+    <p id="observed" hidden></p><p id="tool-error" hidden></p>
+  </section>
   <figure><img id="frame" alt="Customer browser screenshot" hidden><figcaption id="caption"></figcaption></figure>
   <p id="notice" role="status"></p><button id="resume" hidden>Resume updates</button>
   <section id="report" hidden>
@@ -77,6 +83,26 @@ function showState(state) {
   const detail = state.detail || (state.nextExpected ? 'Waiting for: ' + state.nextExpected :
     state.lastSuccessful ? 'Verified: ' + state.lastSuccessful : '');
   showText('progress', detail);
+  const checks = state.expectedChecks || [];
+  el('diagnosis').hidden = !checks.length;
+  showText('journey', state.driveInstructions);
+  const completed = new Set(state.completedChecks || Object.keys(state.passed || {}));
+  el('checks').replaceChildren(...checks.map(name => {
+    let status = 'Pending';
+    if (completed.has(name)) status = 'Passed';
+    else if (state.firstFailed === name) status = 'Failed';
+    else if (state.nextExpected === name && state.status === 'running') status = 'Checking';
+    const item = document.createElement('li');
+    item.dataset.check = status;
+    item.textContent = status + ' · ' + name;
+    return item;
+  }));
+  const comparison = state.comparison;
+  const describe = value => value == null ? 'No visible result yet' : String(value);
+  showText('observed', comparison && 'expected' in comparison && 'observed' in comparison
+    ? 'Expected: ' + describe(comparison.expected) + ' · Observed: ' + describe(comparison.observed) : '');
+  const error = state.diagnostics?.at(-1);
+  showText('tool-error', error ? 'Latest error: ' + (error.name || error.kind) : '');
   const report = state.failureReport;
   el('report').hidden = !report;
   if (report) {
@@ -155,6 +181,7 @@ function reset() {
   failures = 0;
   el('resume').hidden = true;
   el('report').hidden = true;
+  el('diagnosis').hidden = true;
   clearFrame();
   for (const id of ['id','caption','driver','progress','notice']) el(id).textContent = '';
 }

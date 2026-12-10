@@ -344,7 +344,7 @@ async def create(request):
             lock=asyncio.Lock(),
             task=None,
             checks=[HANDOFF] if nonce else [OPEN, FIRST, SAVE, NEXT],
-            timeout=app["timeout"],
+            timeout=min(app["timeout"], (plan or {}).get("timeoutSeconds", app["timeout"])),
         )
         if run["plan"]:
             run["checks"] = [check["label"] for check in plan["checks"]]

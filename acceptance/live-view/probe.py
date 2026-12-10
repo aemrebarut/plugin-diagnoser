@@ -258,6 +258,8 @@ async def review(session, loopback, shell_url, directory, engine, fail):
         frame = page.frame_locator("iframe")
         image = frame.locator("#frame")
         await expect(frame.locator("#id")).to_have_text(rid)
+        await expect(frame.locator("#checks li")).to_have_count(len(data["expectedChecks"]))
+        await expect(frame.locator("#checks li").first).to_contain_text("Pending")
         before = await matched(image, await customer.screenshot())
 
         # Input targets only the viewer. The independent CDP connection observes the customer.
@@ -333,6 +335,7 @@ async def review(session, loopback, shell_url, directory, engine, fail):
         }""")
         bridge.release.set()
         await expect(frame.locator("#caption")).to_contain_text("Recorded", timeout=12000)
+        await expect(frame.locator("#checks li").first).to_contain_text("Failed" if fail else "Passed")
         report = final.structured_content["failureReport"]
         if fail:
             require(

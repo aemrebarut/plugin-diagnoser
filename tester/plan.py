@@ -13,6 +13,8 @@ def load_plan(path):
         raise ValueError("Use a unique host scenario name for a custom plan")
     if not p.get("checks"):
         raise ValueError("A plan needs ordered checks")
+    if "timeoutSeconds" in p and (type(p["timeoutSeconds"]) is not int or p["timeoutSeconds"] < 1):
+        raise ValueError("Plan timeoutSeconds must be a positive integer")
     labels = []
     for check in p["checks"]:
         label = check["label"]

@@ -1,6 +1,7 @@
 {
   "scenario": "openai-dice",
   "request": "Open the Call Server Tool dice roller so I can roll a six-sided die myself.",
+  "timeoutSeconds": 45,
   "checks": [
     {
       "label": "Dice roller opened",

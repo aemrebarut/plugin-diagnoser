@@ -7,6 +7,8 @@ description: Run or troubleshoot a Plugin Journey Tester browser check with Chat
 
 Choose the driver the creator requested. For **ChatGPT desktop’s built-in Computer Use**, operate the external Chrome mock via the desktop computer tool. For the **API-backed computer driver**, use `drive_run(run_id, "gpt-computer-use")`. These produce separate evidence. Use scripted Playwright input only if the creator chooses that driver.
 
+After creating a run for a requested test, immediately call `open_viewer(run_id)` in the original conversation before operating the browser. Keep that viewer and driver on the same ID. The pane shows the requested journey, verified checks, live observations and the final report. Use the actual observed driver when describing the result.
+
 ## When tab search only sees the user's regular Chrome
 
 For a built-in Computer Use check on this machine, give the agent the **interactive run URL** from the operator's `observer.json` field `url`. Ask it to open that URL in its accessible Chrome profile, check the full run ID, type the assigned phrase into the mock composer and click Send once. Skip further tab searches. The host stores the conversation by run ID. This applies to host-backed runs; fixtures that store state in the tab require their original tab.

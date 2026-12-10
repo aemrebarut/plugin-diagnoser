@@ -19,7 +19,12 @@ from urllib.parse import urlsplit
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-mcp = MCPServer("plugin-journey-tester", version="0.1.0")
+mcp = MCPServer("plugin-journey-tester", version="0.1.0", instructions=(
+    "When the user asks to test a plugin, create one run for the requested journey, "
+    "then immediately call open_viewer with that run ID so the diagnosis is visible in this conversation. "
+    "Keep the viewer attached to the same run while the requested driver works. "
+    "Use run_results for the final verdict."
+))
 
 
 VIEW_HTML = Path(__file__).with_name("live-view.html").read_bytes()
@@ -81,8 +86,9 @@ def path_for(run_id):
 
 @mcp.tool(meta=VIEW_TOOL)
 def create_run(request: str, scenario: str = "tasting-loops") -> dict[str, Any]:
-    """Create a disposable browser run for a locally configured scenario (tasting-loops, handoff, or a creator plan). Return its live watch link, checks, and customer instructions."""
-    return service("/runs", "POST", {"request": request, "scenario": scenario})
+    """Start a browser for a configured test. Immediately call open_viewer with the returned run ID to show its live diagnosis before driving the browser."""
+    run = service("/runs", "POST", {"request": request, "scenario": scenario})
+    return {**run, "nextAction": {"tool": "open_viewer", "arguments": {"run_id": run["runId"]}}}
 
 
 @mcp.tool()
@@ -213,9 +219,16 @@ def read_viewer_frame(run_id: str) -> CallToolResult:
             "nextExpected",
             "detail",
             "failureReport",
+            "driveInstructions",
+            "expectedChecks",
+            "firstFailed",
+            "comparison",
+            "diagnostics",
         )
     }
-    return CallToolResult(content=content, structuredContent={**state, "frame": frame})
+    return CallToolResult(content=content, structuredContent={
+        **state, "completedChecks": list(run.get("passed") or {}), "frame": frame,
+    })
 
 
 @mcp.tool(
