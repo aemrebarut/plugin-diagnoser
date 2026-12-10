@@ -41,3 +41,5 @@ tester/.venv/bin/python tester/verify_handoff.py http://127.0.0.1:8878
 ```
 
 The verifier creates three disposable runs. It checks a healthy handoff, a dropped visual transcript update, and a lost customer page. Each failure must return the same report over HTTP and on disk, and display its accurately labeled screenshot in the watch page.
+
+For a real model-driven smoke test or a native desktop handoff, follow [Computer Use onboarding](../onboarding/computer-use.md) before starting a full plugin journey.

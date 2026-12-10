@@ -13,7 +13,7 @@ A creator asks the outer ChatGPT conversation to test a customer journey. The Pl
 
 **Who answers in the mock?** A separate, real Codex assistant reads the customer's chat and panel follow-ups. Its private MCP bridge exposes the creator plugin’s model-visible tools, such as `taste.panel` and `taste.batch`. Calls reach the disposable Tasting Loops server. The host mounts the actual registered panel and routes its interactions. The outer tester receives evidence and can explain an outcome without filling in names or scores itself.
 
-**What has run?** A local Codex app-server discovered the four outer tools and called the installed tester. In the Tasting Loops browser test, Playwright entered the chat, waited for three real names, ranked them, saved, and verified a different board in the same target session. Native invocation from the ChatGPT app and GPT Computer Use acting in that browser are separate outstanding checks. The host now creates one parent Codex thread per run and sends composer and panel turns to it. Independent verification is tracked in the live build document. [Live progress](05-live-progress.md)
+**What has run?** A local Codex app-server discovered the four outer tools and called the installed tester. In the Tasting Loops browser test, Playwright entered the chat, waited for three real names, ranked them, saved, and verified a different board in the same target session. A subsequent run from this conversation called the outer tester. The API Computer Use driver independently passed the one-message check. Built-in ChatGPT desktop control is tracked separately. The host now creates one parent Codex thread per run and sends composer and panel turns to it. Independent verification is tracked in the live build document. [Live progress](05-live-progress.md)
 
 ## How a request becomes browser actions
 
@@ -30,13 +30,13 @@ The creator supplies a goal in plain language. There is currently no per-run par
 | Driver | Where its actions come from | Current evidence |
 |---|---|---|
 | Playwright | A built-in scenario or preloaded creator plan. The naming script sends the request through the composer, waits for three names, places two at +1 and −1, saves once, and checks for a different board. Changing the wording of the request alone does not change those placements or add a new assertion. | A real Tasting Loops run passed. |
-| GPT Computer Use | A separate API model receives the journey instruction, requests actions such as clicking, typing, dragging, scrolling or taking a screenshot, and receives a browser screenshot after each action batch. It chooses the next batch from the updated screen. | Implemented. An actual GPT-driven pass has yet to be verified. |
+| GPT Computer Use | A separate API model receives the journey instruction, requests actions such as clicking, typing, dragging, scrolling or taking a screenshot, and receives a browser screenshot after each action batch. It chooses the next batch from the updated screen. | Verified for a unique phrase on the mock with gpt-6.2-sol. The full Tasting Loops journey was verified with Playwright. |
 
 For a custom scripted scenario, the creator can preload a JSON plan with ordered checks. A check names the required MCP tool and caller, and can match the displayed text to a field in the result. A click specifies a widget selector and which check must pass first. The outer ChatGPT currently cannot supply or edit this plan through its four tools. [Example plan](../tester/examples/followup.json) · [Driver implementation](../tester/driver.py)
 
 ## How we verify genuine Computer Use
 
-We have verified Playwright-operated runs and a read-only viewer of the same browser. A provider-generated mouse or keyboard action still needs its own receipt.
+We have verified Playwright-operated runs and a read-only viewer of the same browser. The API driver now has a [verified model-action receipt](../tester/evidence/api-computer-use.json). Built-in desktop control uses a separate witness.
 
 1. **Start with one harmless action.** Create a fresh run with scenario `handoff`. The tester generates a one-time phrase. Attach the independent observer to the assigned browser tab before input and record the blank baseline. Keep the read-only watch page open separately.
 2. **Use the actual intended driver.** For the API-backed route, configure the tester process with `OPENAI_API_KEY` and a computer-capable `PD_COMPUTER_MODEL`, then call `drive_run(run_id, "gpt-computer-use")`. The model chooses the actions and the service translates them into browser input. Do not fall back to the Playwright journey during this check. For a claim about ChatGPT’s own Computer Use, repeat from a ChatGPT client with that capability enabled, driving the external mock browser. The headless API test by itself cannot establish native-client control. [OpenAI’s Computer Use guide](https://developers.openai.com/api/docs/guides/tools-computer-use)

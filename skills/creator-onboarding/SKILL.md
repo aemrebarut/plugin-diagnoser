@@ -66,3 +66,7 @@ To stop the launched process, press Ctrl-C in its terminal. Keep the printed dir
 | resources/read | The exact descriptor URI, matching response URI, nonempty HTML text and HTML MIME type. A separate preview URL does not prove resource retrieval. |
 | First open | Tool name, test permissions, input validation and private target trace. Keep response bodies containing user data out of the report. |
 | MCP succeeds but the panel stalls | Hand off the URI/digest, last successful receipt, expected next event and screenshot if available. Check host initialization, tool-result delivery and assistant continuation. |
+
+## Verify the selected browser driver
+
+Before claiming Computer Use coverage, run the [driver onboarding and one-message check](../../onboarding/computer-use.md). Configure credentials only for the API-backed driver. For ChatGPT's built-in Computer Use, provision a visible disposable Chrome tab and provide the exact native prompt after the read-only observer reports READY. Keep the real actor's trace, the matching composer event, and the before/after screenshots under the same run ID. Record the API and native verdicts separately.

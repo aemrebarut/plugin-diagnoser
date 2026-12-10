@@ -1,0 +1,82 @@
+{
+  "scope": "One API-driven handoff; native desktop test separate",
+  "model": "gpt-6.2-sol",
+  "runId": "f166a46c5484cdc9ea098949bc86b995",
+  "status": "passed",
+  "actors": [
+    "gpt-computer-use"
+  ],
+  "actions": [
+    {
+      "at": "2026-12-10T21:51:53.380366+00:00",
+      "driver": "gpt-computer-use",
+      "responseId": "resp_007d6a038e4d1bdb006b1b1ef6caf887d197479dca9c48c841",
+      "callId": "call_79wSjaJhLNydOpJ5N3KWKxdy",
+      "action": "screenshot"
+    },
+    {
+      "at": "2026-12-10T21:51:56.658838+00:00",
+      "driver": "gpt-computer-use",
+      "responseId": "resp_007d6a038e4d1bdb006b1b1ef9e12887d18599c02f8b9d10dd",
+      "callId": "call_FJzNjjjBcxgozuE1TuQ56pOt",
+      "action": "click"
+    },
+    {
+      "at": "2026-12-10T21:51:56.660037+00:00",
+      "driver": "gpt-computer-use",
+      "responseId": "resp_007d6a038e4d1bdb006b1b1ef9e12887d18599c02f8b9d10dd",
+      "callId": "call_FJzNjjjBcxgozuE1TuQ56pOt",
+      "action": "type"
+    },
+    {
+      "at": "2026-12-10T21:51:56.661389+00:00",
+      "driver": "gpt-computer-use",
+      "responseId": "resp_007d6a038e4d1bdb006b1b1ef9e12887d18599c02f8b9d10dd",
+      "callId": "call_FJzNjjjBcxgozuE1TuQ56pOt",
+      "action": "click"
+    }
+  ],
+  "observer": {
+    "observer": "Playwright (read-only CDP attachment)",
+    "targetId": "B04010C5462B25253B4CC8EBA57143B2",
+    "runId": "f166a46c5484cdc9ea098949bc86b995",
+    "observedText": "pd-ddbd07e89723ac26fb140907",
+    "target": "http://127.0.0.1:61272/runs/f166a46c5484cdc9ea098949bc86b995",
+    "watch": "http://127.0.0.1:61393/watch/f166a46c5484cdc9ea098949bc86b995",
+    "before": {
+      "utc": "2026-12-10T21:51:41.642933+00:00",
+      "dimensions": [
+        1200,
+        800
+      ],
+      "watchFrameOrigin": [
+        24,
+        163
+      ],
+      "targetAndViewerRgbSha256": "18c81cfcac62a04f71b94d8c4d6ddad7903c6552dc07ae04e1da8071ae86032f"
+    },
+    "after": {
+      "utc": "2026-12-10T21:51:57.250986+00:00",
+      "dimensions": [
+        1200,
+        800
+      ],
+      "watchFrameOrigin": [
+        24,
+        163
+      ],
+      "targetAndViewerRgbSha256": "7b13be0683d69b882ff269cdafa481318c8efc609f7962393bb5aa25f89fea15"
+    },
+    "composerEvent": {
+      "seq": 2,
+      "runId": "f166a46c5484cdc9ea098949bc86b995",
+      "at": "2026-12-10T21:51:56.662389+00:00",
+      "kind": "chat.message",
+      "data": {
+        "role": "user",
+        "content": "pd-ddbd07e89723ac26fb140907",
+        "source": "composer"
+      }
+    }
+  }
+}

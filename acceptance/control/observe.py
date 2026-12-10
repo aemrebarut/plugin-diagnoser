@@ -53,7 +53,7 @@ def frame_origin(shown, box, size, digest):
 
 
 def compare_views(page, viewer, out, phase):
-    size = pixels(page.screenshot())[0]
+    size = pixels(page.screenshot(scale="css"))[0]
     # Keep the displayed frame at native size. Compare what the viewer renders,
     # including its CSS, rather than downloading the screenshot endpoint.
     viewer.set_viewport_size({"width": size[0] + 160, "height": size[1] + 240})
@@ -62,7 +62,7 @@ def compare_views(page, viewer, out, phase):
     frame.scroll_into_view_if_needed()
     deadline = time.monotonic() + 12
     while time.monotonic() < deadline:
-        target = page.screenshot()
+        target = page.screenshot(scale="css")
         size, digest = pixels(target)
         box = frame.bounding_box()
         shown = viewer.screenshot()
