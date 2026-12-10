@@ -182,6 +182,7 @@ class Parent:
                        "turnNumber": self.turns + 1, "newMessages": 1}
             final = None
             confirmed = False
+            commentary_ids = set()
             while True:
                 event = self.rpc.events.popleft() if self.rpc.events else await self.rpc.read()
                 if "id" in event:
@@ -201,7 +202,22 @@ class Parent:
                     await observe("assistant.provider.turn_started", receipt)
                 elif kind == "item/completed":
                     item = data["item"]
-                    if item["type"] == "agentMessage" and item.get("phase") != "commentary":
+                    if item["type"] != "agentMessage":
+                        continue
+                    moderation = item.get("moderation") or {}
+                    display = moderation.get("display")
+                    if display is not None and display.get("mode") != "show":
+                        continue
+                    if display is None and moderation.get("moderated"):
+                        continue
+                    phase = item.get("phase")
+                    if phase == "commentary":
+                        item_id, text = item.get("id"), item.get("text")
+                        if (confirmed and isinstance(item_id, str) and item_id and item_id not in commentary_ids
+                                and isinstance(text, str) and text.strip()):
+                            commentary_ids.add(item_id)
+                            await observe("assistant.commentary", {"text": text})
+                    elif phase in (None, "partial_answer", "final_answer"):
                         final = item["text"]
                 else:
                     if not confirmed:

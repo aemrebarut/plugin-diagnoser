@@ -152,3 +152,51 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.wait_for(session.aclose(), 2)
         self.assertTrue(turn.cancelled())
         session._parent.close.assert_awaited()
+
+
+class ParentCommentaryTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        from collections import deque
+        from .thread import Parent
+        self.parent = Parent()
+        self.parent.thread_id, self.parent.tools = "thread", []
+        self.parent.rpc = AsyncMock()
+        self.parent.rpc.request.return_value = {"turn": {"id": "turn"}}
+        self.parent.rpc.events = deque()
+        self.observe = AsyncMock()
+        self.start = {"method": "turn/started", "params": {"threadId": "thread", "turn": {"id": "turn"}}}
+
+    def item(self, item_id, text, *, phase="commentary", kind="agentMessage", thread="thread", turn="turn", **extra):
+        return {"method": "item/completed", "params": {"threadId": thread, "turnId": turn,
+                "item": {"type": kind, "id": item_id, "phase": phase, "text": text, **extra}}}
+
+    async def respond(self):
+        return await self.parent.complete([{"role": "user", "content": "Open"}], [], AsyncMock(), "", self.observe)
+
+    async def test_public_completed_commentary_once_per_item_then_separate_final(self):
+        first = self.item("one", "Opening.", memoryCitation={"extra": "private metadata"})
+        self.parent.rpc.events.extend([
+            self.item("early", "Before turn confirmation"), self.start,
+            {**first, "method": "item/started"}, first, first,
+            self.item("two", "Opening."),  # Same text can belong to a distinct item.
+            self.item("r", "Private", kind="reasoning"),
+            self.item("h", "Hidden", moderation={"display": {"mode": "hide"}}),
+            self.item("b", "Blocked", moderation={"display": {"mode": "block"}}),
+            self.item("f", "Ready.", phase="final_answer"),
+            {"method": "turn/completed", "params": {"threadId": "thread", "turn": {"id": "turn", "status": "completed"}}},
+        ])
+        self.assertEqual(await self.respond(), "Ready.")
+        events = [entry.args for entry in self.observe.await_args_list]
+        self.assertEqual([kind for kind, _ in events], ["assistant.provider.turn_started",
+                         "assistant.commentary", "assistant.commentary", "assistant.provider.turn_completed"])
+        self.assertEqual([data for kind, data in events if kind == "assistant.commentary"], [{"text": "Opening."}] * 2)
+
+    async def test_foreign_thread_or_turn_commentary_fails_before_publication(self):
+        from .codex_backend import ConversationError
+        for scope in ({"thread": "other"}, {"turn": "other"}):
+            with self.subTest(scope=scope):
+                self.observe.reset_mock()
+                self.parent.rpc.events.extend([self.start, self.item("one", "Other run", **scope)])
+                with self.assertRaisesRegex(ConversationError, "ID mismatch"):
+                    await self.respond()
+                self.assertEqual([entry.args[0] for entry in self.observe.await_args_list], ["assistant.provider.turn_started"])
