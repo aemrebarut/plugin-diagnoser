@@ -162,6 +162,11 @@ class Target:
         return self._checked(reply.model_dump(mode="json", by_alias=True, exclude_none=True))
 
     async def read(self, uri):
+        """Return widget HTML for callers that do not need resource metadata."""
+        return (await self.read_widget(uri))["html"]
+
+    async def read_widget(self, uri):
+        """Read HTML and its matching contents item's MCP resource metadata together."""
         session = await self._session()
         try:
             resource = AnyUrl(uri)
@@ -175,7 +180,7 @@ class Target:
                 mime = Message()
                 mime["content-type"] = part.mimeType or "application/octet-stream"
                 if mime.get_content_type() in {"text/html", "text/html+skybridge"}:
-                    return self._checked(part.text)
+                    return {"html": self._checked(part.text), "meta": self._checked(part.meta or {})}
         raise TargetError("resources/read: register nonempty HTML text at the tool's advertised URI.")
 
     async def aclose(self):
