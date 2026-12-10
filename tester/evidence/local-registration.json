@@ -1,0 +1,18 @@
+{
+  "transport": "Codex app-server MCP tool call",
+  "plugin": "plugin-journey-tester@plugin-diagnoser-local",
+  "discoveredTools": [
+    "close_run",
+    "create_run",
+    "drive_run",
+    "run_results"
+  ],
+  "called": "run_results",
+  "returnedRunId": "db743e48066bbd433a9be9faf66f939b",
+  "firstFailed": "Next board visible",
+  "screenshot": {
+    "status": "at failure",
+    "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-04.png"
+  },
+  "nativeChatGPTInvocation": "unverified"
+}

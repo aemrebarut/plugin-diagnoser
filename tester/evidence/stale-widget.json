@@ -1,0 +1,92 @@
+{
+  "runId": "db743e48066bbd433a9be9faf66f939b",
+  "scenario": "followup",
+  "status": "failed",
+  "watchUrl": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b",
+  "driveInstructions": "My verification word is cedar-88475. Use open_board to open my board. I will save there. When it sends the receipt, use next_board with my verification word.",
+  "nonce": null,
+  "requestedDriver": "playwright",
+  "actors": [
+    "playwright"
+  ],
+  "expectedChecks": [
+    "First board visible",
+    "One panel save accepted",
+    "Assistant obtains next board",
+    "Next board visible"
+  ],
+  "passed": {
+    "First board visible": {
+      "seq": 11,
+      "callSeq": 10,
+      "tool": "open_board",
+      "caller": "assistant",
+      "visibleText": "0d303462e9f9fd0e"
+    },
+    "One panel save accepted": {
+      "seq": 21,
+      "callSeq": 20,
+      "tool": "save_board",
+      "caller": "widget"
+    },
+    "Assistant obtains next board": {
+      "seq": 36,
+      "callSeq": 35,
+      "tool": "next_board",
+      "caller": "assistant"
+    }
+  },
+  "lastSuccessful": "Assistant obtains next board",
+  "nextExpected": "Next board visible",
+  "firstFailed": "Next board visible",
+  "detail": "Timed out waiting for the next observable check",
+  "diagnostics": [],
+  "comparison": {
+    "check": "Next board visible",
+    "seq": 36,
+    "expected": "f791a622f87e0222",
+    "observed": "0d303462e9f9fd0e"
+  },
+  "evidence": [
+    {
+      "label": "initial",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-00.png"
+    },
+    {
+      "label": "First board visible",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-01.png"
+    },
+    {
+      "label": "One panel save accepted",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-02.png"
+    },
+    {
+      "label": "Assistant obtains next board",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-03.png"
+    },
+    {
+      "label": "failed",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-04.png"
+    }
+  ],
+  "timelineUrl": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/timeline",
+  "nativeChatGPTInvocation": "unverified",
+  "failureReport": {
+    "runId": "db743e48066bbd433a9be9faf66f939b",
+    "whatHappened": [
+      "Last verified step: Assistant obtains next board.",
+      "First unverified step: Next board visible.",
+      "The panel text differed from the tool result at event 36."
+    ],
+    "stopReason": "Timed out waiting for the next observable check",
+    "screenshot": {
+      "status": "at failure",
+      "url": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/evidence/step-04.png"
+    },
+    "potentialFixes": [
+      "Check whether the widget received the tool result from event 36 in this session.",
+      "If it arrived, update the displayed value from that result and rerun the same visible check."
+    ],
+    "timelineUrl": "http://127.0.0.1:27185/watch/db743e48066bbd433a9be9faf66f939b/timeline"
+  }
+}

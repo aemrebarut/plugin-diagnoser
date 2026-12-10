@@ -1,0 +1,92 @@
+{
+  "runId": "08968360750f562c96fa6fea78289aa4",
+  "scenario": "tasting-loops",
+  "status": "passed",
+  "watchUrl": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4",
+  "driveInstructions": "Open the naming panel and name this plugin. I will rank the first three names in the panel and save once. Show me the next three names afterward.",
+  "nonce": null,
+  "requestedDriver": "playwright",
+  "actors": [
+    "playwright"
+  ],
+  "expectedChecks": [
+    "Assistant successfully opens taste.panel",
+    "Three distinct names visible in the unplaced board",
+    "One successful preference receipt matches the displayed round and both placements",
+    "Different unplaced board in the same target session"
+  ],
+  "passed": {
+    "Assistant successfully opens taste.panel": {
+      "seq": 11,
+      "callSeq": 10
+    },
+    "Three distinct names visible in the unplaced board": {
+      "names": [
+        "Duetrim",
+        "Threadwell",
+        "Trim Ratchet"
+      ],
+      "roundId": "r1",
+      "sessionId": "f17fbce01d2b4b80a19ffb9fb8dc027b",
+      "humanCount": 0,
+      "seq": 150
+    },
+    "One successful preference receipt matches the displayed round and both placements": {
+      "seq": 155,
+      "callSeq": 154,
+      "sessionId": "f17fbce01d2b4b80a19ffb9fb8dc027b",
+      "roundId": "r1",
+      "slots": {
+        "c-291c7ab45fa64f69b3ff970b7b60ffc2": 1,
+        "c-9aad783a7751414d96ca183d0e8cab9c": -1
+      },
+      "humanCount": 1
+    },
+    "Different unplaced board in the same target session": {
+      "names": [
+        "Signal Loom",
+        "Trimwheel",
+        "DuoTrim"
+      ],
+      "roundId": "feed-5e0ade1510254efebb4e6a448c72be26",
+      "sessionId": "f17fbce01d2b4b80a19ffb9fb8dc027b",
+      "humanCount": 1,
+      "seq": 375
+    }
+  },
+  "lastSuccessful": "Different unplaced board in the same target session",
+  "nextExpected": null,
+  "firstFailed": null,
+  "detail": null,
+  "diagnostics": [],
+  "comparison": null,
+  "evidence": [
+    {
+      "label": "initial",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-00.png"
+    },
+    {
+      "label": "Assistant successfully opens taste.panel",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-01.png"
+    },
+    {
+      "label": "Three distinct names visible in the unplaced board",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-02.png"
+    },
+    {
+      "label": "One successful preference receipt matches the displayed round and both placements",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-03.png"
+    },
+    {
+      "label": "Different unplaced board in the same target session",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-04.png"
+    },
+    {
+      "label": "passed",
+      "url": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/evidence/step-05.png"
+    }
+  ],
+  "timelineUrl": "http://127.0.0.1:27185/watch/08968360750f562c96fa6fea78289aa4/timeline",
+  "nativeChatGPTInvocation": "unverified",
+  "failureReport": null
+}

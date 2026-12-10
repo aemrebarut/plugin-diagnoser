@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "plugin-journey-tester": {
+      "url": "http://127.0.0.1:8879/mcp",
+      "type": "streamable-http"
+    }
+  },
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+}

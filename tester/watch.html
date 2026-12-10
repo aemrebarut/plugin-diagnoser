@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch run RUN_ID</title>
+<style>
+  body { max-width: 82rem; margin: auto; padding: 1.25rem; background: #182126; color: #edf3f4; font: 16px/1.5 system-ui; }
+  h1 { font-size: 1.35rem; overflow-wrap: anywhere; }
+  h2 { font-size: 1.1rem; }
+  img { display: block; max-width: 100%; }
+  a { color: #aee1ee; }
+  section { margin: 1rem 0; }
+</style>
+<h1>VIEW_MODE run RUN_ID</h1>
+<p id="state" role="status"></p>
+<section id="failure" hidden aria-label="Failure report">
+  <h2>What happened</h2><ul id="observations"></ul><p id="reason"></p>
+  <h2>Potential fixes</h2><ul id="fixes"></ul>
+  <h2>Failure screenshot</h2><p id="capture"></p>
+  <a id="image-link" hidden><img id="failure-image" alt="Evidence from this run"></a>
+</section>
+<p><a href="/watch/RUN_ID/timeline" id="trace" hidden>Ordered run timeline</a></p>
+<img id="view" alt="Live customer browser">
+<script>
+const byId = id => document.getElementById(id);
+const live = 'VIEW_MODE' === 'Live';
+const fixture = IS_FIXTURE;
+const view = byId('view');
+const base = location.pathname;
+function list(id, strings) {
+  byId(id).replaceChildren(...strings.map(text => {
+    const li = document.createElement('li'); li.textContent = text; return li;
+  }));
+}
+function refresh() { view.src = base + '/frame?' + Date.now(); }
+view.onload = view.onerror = () => { if (live && !view.hidden) setTimeout(refresh, 650); };
+async function update() {
+  try {
+    const response = await fetch('/runs/RUN_ID', {cache: 'no-store'});
+    if (!response.ok) throw new Error();
+    const run = await response.json();
+    byId('state').textContent = 'Status: ' + run.status + (run.actors.length ? ' · Driver: ' + run.actors.join(', ') : '');
+    byId('trace').hidden = false;
+    const report = run.failureReport;
+    if (report) {
+      byId('failure').hidden = false;
+      list('observations', report.whatHappened);
+      list('fixes', report.potentialFixes);
+      byId('reason').textContent = report.stopReason;
+      const shot = report.screenshot;
+      byId('capture').textContent = shot.status + (shot.step ? ' · ' + shot.step : '');
+      if (shot.url) {
+        const url = new URL(shot.url, location.href);
+        if (url.origin === location.origin && url.pathname.startsWith(base + '/evidence/')) {
+          byId('image-link').href = url.href;
+          byId('failure-image').src = url.href;
+          byId('image-link').hidden = false;
+        }
+      }
+      view.hidden = true;
+    }
+    if (['passed','failed','interrupted'].includes(run.status)) return;
+  } catch {
+    byId('state').textContent = 'Run status unavailable';
+  }
+  setTimeout(update, 700);
+}
+if (!live) view.alt = 'Final recorded browser frame';
+refresh();
+if (!fixture) update();
+</script>
+</html>

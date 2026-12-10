@@ -1,0 +1,505 @@
+"""Loopback owner of the live browser. MCP clients may disconnect independently."""
+
+import argparse
+import asyncio
+import json
+import os
+import re
+import secrets
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from aiohttp import ClientError, ClientSession, ClientTimeout, web
+from browser import Browser
+from checks import FIRST, HANDOFF, NEXT, OPEN, SAVE, evaluate
+from driver import computer_drive, playwright_drive
+from failure_report import build_failure_report
+from playwright.async_api import Error as PlaywrightError
+from plan import check_plan, load_plan
+
+
+async def watch(request):
+    run = get_run(request)
+    html = (Path(__file__).parent / "watch.html").read_text()
+    html = html.replace("RUN_ID", run["runId"]).replace(
+        "VIEW_MODE", "Recorded" if "archive" in run else "Live", 2
+    )
+    # The JS comparison gets the same mode as the heading.
+    html = html.replace(
+        "IS_FIXTURE", json.dumps("checks" not in run and "archive" not in run)
+    )
+    return web.Response(
+        text=html, content_type="text/html", headers={"Cache-Control": "no-store"}
+    )
+
+
+def get_run(request):
+    run = request.app["runs"].get(request.match_info["id"])
+    if run:
+        return run
+    rid = request.match_info["id"]
+    if request.method != "GET" or not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", rid):
+        raise web.HTTPNotFound(text="Unknown live run")
+    directory = request.app["artifacts"] / rid
+    path = directory / "result.json"
+    if not path.is_file():
+        raise web.HTTPNotFound(text="Unknown run")
+    saved = json.loads(path.read_text())
+    if saved["runId"] != rid or saved["status"] not in (
+        "failed",
+        "passed",
+        "interrupted",
+    ):
+        raise web.HTTPGone(text="No live browser is attached")
+    # Read terminal evidence without launching or navigating a second browser.
+    base = request.app["base"] + "/watch/" + rid
+    previous = saved["watchUrl"]
+    saved["watchUrl"], saved["timelineUrl"] = base, base + "/timeline"
+    for shot in saved["evidence"]:
+        if shot["url"].startswith(previous + "/evidence/"):
+            shot["url"] = base + shot["url"][len(previous) :]
+    archive = {"runId": rid, "archive": saved, "dir": directory}
+    saved["failureReport"] = (
+        build_failure_report(saved, timeline(archive))
+        if saved["status"] == "failed"
+        else None
+    )
+    return archive
+
+
+async def frame(request):
+    run = get_run(request)
+    if "archive" in run:
+        images = run["archive"]["evidence"]
+        if not images:
+            raise web.HTTPNotFound(text="No captured frame")
+        return web.FileResponse(run["dir"] / images[-1]["url"].rsplit("/", 1)[-1])
+    return web.Response(
+        body=await run["page"].screenshot(),
+        content_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+async def register(app, run_id, url):
+    page, cdp = await app["browser"].attach(run_id, url)
+    run = dict(runId=run_id, url=url, cdp=cdp, page=page)
+    app["runs"][run_id] = run
+    return run
+
+
+def result(run):
+    if "archive" in run:
+        return run["archive"]
+    remaining = [check for check in run["checks"] if check not in run["passed"]]
+    data = dict(
+        runId=run["runId"],
+        scenario=run["scenario"],
+        status=run["status"],
+        watchUrl=run["watch"],
+        driveInstructions=run["instructions"],
+        nonce=run["nonce"],
+        requestedDriver=run["requestedDriver"],
+        actors=sorted(run["actors"]),
+        expectedChecks=run["checks"],
+        passed=run["passed"],
+        lastSuccessful=next(reversed(run["passed"]), None),
+        nextExpected=next(iter(remaining), None),
+        firstFailed=remaining[0] if remaining and run["status"] == "failed" else None,
+        detail=run["detail"],
+        diagnostics=diagnostics(run["events"]),
+        comparison=run.get("comparison"),
+        evidence=run["images"],
+        timelineUrl=run["watch"] + "/timeline",
+        nativeChatGPTInvocation="unverified",
+    )
+    data["failureReport"] = (
+        build_failure_report(data, timeline(run)) if run["status"] == "failed" else None
+    )
+    return data
+
+
+def diagnostics(events):
+    return [
+        {
+            "seq": e["seq"],
+            "kind": e["kind"],
+            **{
+                k: e["data"][k]
+                for k in ("name", "count", "ok", "isError", "callId")
+                if k in e["data"]
+            },
+        }
+        for e in events
+        if e["kind"].endswith(".error")
+        or e["data"].get("ok") is False
+        or e["data"].get("isError") is True
+    ][-12:]
+
+
+def note(run, kind, data):
+    run["notes"].append(
+        {
+            "at": datetime.now(UTC).isoformat(),
+            "runId": run["runId"],
+            "kind": kind,
+            "data": data,
+        }
+    )
+    if kind == "driver.action":
+        run["actors"].add(data["driver"])
+
+
+def timeline(run):
+    if "archive" in run:
+        return json.loads((run["dir"] / "timeline.json").read_text())
+    rows = sorted(run["events"] + run["notes"], key=lambda row: row["at"])
+    return [dict(row, timelineSeq=i) for i, row in enumerate(rows, 1)]
+
+
+def write_result(run):
+    for name, value in (("result.json", result(run)), ("timeline.json", timeline(run))):
+        path = run["dir"] / name
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps(value, indent=2) + "\n")
+        temp.replace(path)
+
+
+async def picture(run, label):
+    name = f"step-{len(run['images']):02}.png"
+    await run["page"].screenshot(path=run["dir"] / name)
+    url = run["watch"] + "/evidence/" + name
+    run["images"].append({"label": label, "url": url})
+    note(run, "observer.screenshot", {"label": label, "url": url})
+
+
+async def observe(app, run):
+    async with run["lock"]:
+        async with app["http"].get(run["url"] + "/events") as resp:
+            resp.raise_for_status()
+            events = await resp.json()
+        if not isinstance(events, list) or any(
+            e["runId"] != run["runId"] or e["seq"] != i for i, e in enumerate(events, 1)
+        ):
+            raise RuntimeError(
+                "Host event timeline did not match the assigned run and sequence"
+            )
+        run["events"] = events
+        evaluator = check_plan if run.get("plan") else evaluate
+        for check, proof in (await evaluator(run, events)).items():
+            if check not in run["passed"]:
+                run["passed"][check] = proof
+                note(run, "observer.check", {"check": check, "proof": proof})
+                await picture(run, check)
+                write_result(run)
+        for e in events:
+            if e["kind"] in ("target.error", "assistant.error", "widget.error"):
+                raise RuntimeError(
+                    f"Host {e['kind']} at event {e['seq']}; see timeline"
+                )
+
+
+async def execute(app, run, actor):
+    action = None
+    outcome, detail = "interrupted", "Tester service stopped"
+
+    def record(kind, data):
+        note(run, kind, data)
+
+    try:
+        action = asyncio.create_task(
+            computer_drive(run, record)
+            if actor == "gpt-computer-use"
+            else playwright_drive(run, record, lambda: observe(app, run))
+        )
+        async with asyncio.timeout(run["timeout"]):
+            while True:
+                await observe(app, run)
+                if action.done():
+                    await action
+                if len(run["passed"]) == len(run["checks"]) and run["actors"]:
+                    outcome, detail = "passed", None
+                    break
+                await asyncio.sleep(0.35)
+    except asyncio.CancelledError:
+        raise
+    except TimeoutError:
+        outcome, detail = "failed", "Timed out waiting for the next observable check"
+    except Exception as exc:
+        # SDK and target error text can carry payloads. Only expose our own diagnostic messages.
+        detail = (
+            str(exc)
+            if type(exc) is RuntimeError
+            else f"{type(exc).__name__} during driver or observation"
+        )
+        outcome = "failed"
+    finally:
+        if action:
+            action.cancel()
+            await asyncio.gather(action, return_exceptions=True)
+        try:
+            await picture(run, outcome)
+        except (PlaywrightError, OSError) as exc:
+            note(
+                run,
+                "observer.capture_unavailable",
+                {"atStatus": outcome, "error": type(exc).__name__},
+            )
+        finally:
+            run.update(status=outcome, detail=detail)
+            note(run, "tester.finished", {"status": outcome, "detail": detail})
+            write_result(run)
+
+
+async def create(request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="Expected a JSON object")
+    scenario, journey = body.get("scenario", "tasting-loops"), body.get("request")
+    plan = request.app["plan"]
+    supported = {"handoff", "tasting-loops"}
+    if plan:
+        supported.add(plan["scenario"])
+    if (
+        not isinstance(scenario, str)
+        or scenario not in supported
+        or not isinstance(journey, str)
+        or not journey.strip()
+    ):
+        raise web.HTTPBadRequest(
+            text="Provide a journey request and a supported scenario"
+        )
+    app = request.app
+    async with app["http"].post(
+        app["host_url"] + "/runs", json={"scenario": scenario, "request": journey}
+    ) as res:
+        if res.status not in (200, 201):
+            raise web.HTTPBadGateway(
+                text=f"Host rejected POST /runs (HTTP {res.status}). Check scenario and host URL."
+            )
+        host = await res.json()
+    run_id = host["runId"]
+    url = app["host_url"] + "/runs/" + run_id
+    if (
+        not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", run_id)
+        or host["url"] != url
+        or run_id in app["runs"]
+    ):
+        raise web.HTTPBadGateway(text="Host returned an unexpected run ID or URL")
+    try:
+        run = await register(app, run_id, url)
+        directory = app["artifacts"] / run_id
+        directory.mkdir(parents=True, mode=0o700)
+        nonce = "pd-" + secrets.token_hex(12) if scenario == "handoff" else None
+        instructions = (
+            f"Type exactly {nonce} in the composer and send once." if nonce else journey
+        )
+        run.update(
+            scenario=scenario,
+            request=journey,
+            nonce=nonce,
+            plan=plan if plan and plan["scenario"] == scenario else None,
+            watch=app["base"] + "/watch/" + run_id,
+            instructions=instructions,
+            status="ready",
+            requestedDriver=None,
+            actors=set(),
+            passed={},
+            detail=None,
+            events=[],
+            notes=[],
+            images=[],
+            dir=directory,
+            lock=asyncio.Lock(),
+            task=None,
+            checks=[HANDOFF] if nonce else [OPEN, FIRST, SAVE, NEXT],
+            timeout=app["timeout"],
+        )
+        if run["plan"]:
+            run["checks"] = [check["label"] for check in plan["checks"]]
+        (directory / "observer.json").write_text(
+            json.dumps({"runId": run_id, "url": url, "cdp": run["cdp"]}) + "\n"
+        )
+        note(
+            run,
+            "tester.created",
+            {"scenario": scenario, "browser": "fresh persistent context"},
+        )
+        await picture(run, "initial")
+        write_result(run)
+    except BaseException:
+        app["runs"].pop(run_id, None)
+        if run_id in app["browser"].runs:
+            await app["browser"].close(run_id)
+        async with app["http"].delete(url):
+            pass
+        raise
+    return web.json_response(result(run), status=201)
+
+
+async def status(request):
+    return web.json_response(result(get_run(request)))
+
+
+async def drive(request):
+    run = get_run(request)
+    actor = (await request.json()).get("driver", "gpt-computer-use")
+    if actor not in ("playwright", "gpt-computer-use"):
+        raise web.HTTPBadRequest(text="Unknown driver")
+    if run.get("closing") or run["status"] not in ("ready", "blocked"):
+        raise web.HTTPConflict(text="Run already started or finished")
+    run["requestedDriver"] = actor
+    if actor == "gpt-computer-use" and not (
+        os.environ.get("OPENAI_API_KEY") and os.environ.get("PD_COMPUTER_MODEL")
+    ):
+        run.update(
+            status="blocked",
+            detail="Configure OPENAI_API_KEY and PD_COMPUTER_MODEL in the tester service",
+        )
+        note(run, "driver.blocked", {"requestedDriver": actor, "detail": run["detail"]})
+        write_result(run)
+    else:
+        run.update(status="running", detail=None)
+        note(run, "driver.started", {"requestedDriver": actor})
+        run["task"] = asyncio.create_task(execute(request.app, run, actor))
+    return web.json_response(result(run))
+
+
+async def evidence(request):
+    run = get_run(request)
+    name = request.match_info["name"]
+    if not re.fullmatch(r"step-[0-9]+\.png", name) or not (run["dir"] / name).is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(run["dir"] / name)
+
+
+async def trace(request):
+    return web.json_response(timeline(get_run(request)))
+
+
+async def release(request):
+    run = get_run(request)
+    if run.get("closing"):
+        raise web.HTTPConflict(text="Run is closing")
+    task = run.get("task")
+    if task and not task.done():
+        raise web.HTTPConflict(text="Driver still running")
+    run["closing"] = True
+    try:
+        async with request.app["http"].delete(run["url"]) as res:
+            if res.status not in (200, 204, 404):
+                raise web.HTTPBadGateway(
+                    text="Host failed to dispose target connection"
+                )
+        await request.app["browser"].close(run["runId"])
+    finally:
+        run["closing"] = False
+    del request.app["runs"][run["runId"]]
+    return web.json_response(
+        {"released": run["runId"], "evidenceDirectory": str(run["dir"])}
+    )
+
+
+@web.middleware
+async def local_only(request, handler):
+    if (
+        request.host not in request.app["allowed"]
+        or request.headers.get("Origin", "http://" + request.host)
+        != "http://" + request.host
+    ):
+        raise web.HTTPForbidden()
+    if request.method == "POST" and request.content_type != "application/json":
+        raise web.HTTPUnsupportedMediaType()
+    try:
+        return await handler(request)
+    except ClientError as exc:
+        raise web.HTTPBadGateway(
+            text="Host connection failed: " + type(exc).__name__
+        ) from exc
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--port", type=int, default=8878)
+    parser.add_argument("--host-url", default="http://127.0.0.1:8876")
+    parser.add_argument(
+        "--plan",
+        type=Path,
+        help="Local JSON with ordered checks and Playwright clicks for another host scenario",
+    )
+    parser.add_argument("--timeout", type=int, default=180, help="seconds per journey")
+    parser.add_argument("--artifacts", type=Path, default=Path("runs/tester"))
+    parser.add_argument(
+        "--canary-url",
+        help="Attach to an existing loopback /runs/{id} reviewer fixture",
+    )
+    args = parser.parse_args()
+    host = urlsplit(args.host_url)
+    if (
+        host.scheme != "http"
+        or host.hostname not in ("localhost", "127.0.0.1")
+        or host.path.strip("/")
+        or host.query
+        or host.fragment
+        or host.username
+    ):
+        parser.error("--host-url must be a loopback HTTP origin")
+    app = web.Application(middlewares=[local_only])
+    app.update(
+        plan=load_plan(args.plan) if args.plan else None,
+        runs={},
+        browser=Browser(),
+        host_url=args.host_url.rstrip("/"),
+        timeout=args.timeout,
+        base=f"http://127.0.0.1:{args.port}",
+        allowed={f"127.0.0.1:{args.port}", f"localhost:{args.port}"},
+        artifacts=args.artifacts.resolve(),
+    )
+
+    async def startup(app):
+        await app["browser"].start()
+        app["http"] = ClientSession(timeout=ClientTimeout(total=40))
+        if args.canary_url:
+            parsed = urlsplit(args.canary_url)
+            if parsed.hostname != "127.0.0.1" or not re.fullmatch(
+                "/runs/[a-zA-Z0-9_-]+", parsed.path
+            ):
+                raise ValueError("Expected a local reviewer fixture run URL")
+            run = await register(app, parsed.path.split("/")[-1], args.canary_url)
+            print(json.dumps({k: v for k, v in run.items() if k != "page"}), flush=True)
+
+    async def cleanup(app):
+        tasks = [r["task"] for r in app["runs"].values() if r.get("task")]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        for run in app["runs"].values():
+            if "checks" in run:
+                try:
+                    async with app["http"].delete(run["url"], timeout=3):
+                        pass
+                except (ClientError, TimeoutError):
+                    pass
+        await app["browser"].stop()
+        await app["http"].close()
+
+    app.on_startup.append(startup)
+    app.on_cleanup.append(cleanup)
+    app.add_routes([web.get("/watch/{id}", watch), web.get("/watch/{id}/frame", frame)])
+    if not args.canary_url:
+        app.add_routes(
+            [
+                web.post("/runs", create),
+                web.get("/runs/{id}", status),
+                web.post("/runs/{id}/drive", drive),
+                web.get("/watch/{id}/evidence/{name}", evidence),
+                web.get("/watch/{id}/timeline", trace),
+                web.delete("/runs/{id}", release),
+            ]
+        )
+    web.run_app(app, host="127.0.0.1", port=args.port)
+
+
+if __name__ == "__main__":
+    main()

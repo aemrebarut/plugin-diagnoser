@@ -1,0 +1,35 @@
+{
+  "scenario": "followup",
+  "checks": [
+    {
+      "label": "First board visible",
+      "tool": "open_board",
+      "caller": "assistant",
+      "selector": "#board",
+      "resultField": "board"
+    },
+    {
+      "label": "One panel save accepted",
+      "tool": "save_board",
+      "caller": "widget"
+    },
+    {
+      "label": "Assistant obtains next board",
+      "tool": "next_board",
+      "caller": "assistant"
+    },
+    {
+      "label": "Next board visible",
+      "tool": "next_board",
+      "caller": "assistant",
+      "selector": "#board",
+      "resultField": "board"
+    }
+  ],
+  "clicks": [
+    {
+      "after": "First board visible",
+      "selector": "button"
+    }
+  ]
+}

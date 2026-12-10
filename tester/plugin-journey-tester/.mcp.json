@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "plugin-journey-tester": {
+      "url": "http://127.0.0.1:8879/mcp"
+    }
+  }
+}

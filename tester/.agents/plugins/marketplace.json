@@ -1,0 +1,20 @@
+{
+  "name": "plugin-diagnoser-local",
+  "interface": {
+    "displayName": "Plugin Diagnoser Local"
+  },
+  "plugins": [
+    {
+      "name": "plugin-journey-tester",
+      "source": {
+        "source": "local",
+        "path": "./plugin-journey-tester"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

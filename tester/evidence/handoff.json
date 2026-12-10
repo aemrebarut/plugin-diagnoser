@@ -1,0 +1,30 @@
+[
+  {
+    "runId": "aff30de225efc22be47cde3f383bb00b",
+    "case": "none",
+    "status": "passed",
+    "watchUrl": "http://127.0.0.1:27184/watch/aff30de225efc22be47cde3f383bb00b",
+    "screenshot": null
+  },
+  {
+    "runId": "e712fc4821d1ecc6b604b9a0c1430a32",
+    "case": "hide-customer-message",
+    "status": "failed",
+    "watchUrl": "http://127.0.0.1:27184/watch/e712fc4821d1ecc6b604b9a0c1430a32",
+    "screenshot": {
+      "status": "at failure",
+      "url": "http://127.0.0.1:27184/watch/e712fc4821d1ecc6b604b9a0c1430a32/evidence/step-01.png"
+    }
+  },
+  {
+    "runId": "d994ee16fed8783e9519f8fbe065a39a",
+    "case": "close-customer-page",
+    "status": "failed",
+    "watchUrl": "http://127.0.0.1:27184/watch/d994ee16fed8783e9519f8fbe065a39a",
+    "screenshot": {
+      "status": "last available before failure",
+      "url": "http://127.0.0.1:27184/watch/d994ee16fed8783e9519f8fbe065a39a/evidence/step-00.png",
+      "step": "initial"
+    }
+  }
+]

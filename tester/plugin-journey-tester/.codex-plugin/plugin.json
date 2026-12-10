@@ -1,0 +1,12 @@
+{
+  "name": "plugin-journey-tester",
+  "version": "0.1.2",
+  "description": "Drive and observe a customer journey against an isolated plugin host.",
+  "interface": {
+    "displayName": "Plugin Journey Tester",
+    "shortDescription": "Watch a plugin test run",
+    "category": "Developer Tools",
+    "developerName": "Plugin Diagnoser"
+  },
+  "mcpServers": "./.mcp.json"
+}

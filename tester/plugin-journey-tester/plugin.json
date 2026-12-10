@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plugin-journey-tester",
+  "version": "0.1.2",
+  "description": "Drive and observe a customer journey against an isolated plugin host.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Plugin Journey Tester",
+        "shortDescription": "Watch a plugin test run",
+        "category": "Developer Tools",
+        "developerName": "Plugin Diagnoser"
+      }
+    }
+  }
+}
