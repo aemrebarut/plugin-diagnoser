@@ -1,8 +1,10 @@
 # Plugin Diagnoser
 
-Plugin Diagnoser is a developer tool for testing MCP Apps widgets from ChatGPT. The planned `run_test` tool accepts a test scenario, opens the target’s registered widget in a standalone browser host, and returns a verdict with a link to the run.
+Plugin Diagnoser lets a plugin creator ask ChatGPT to try a customer journey against their existing plugin. The test runs in a browser with a working chat, a responding assistant, and the plugin’s own panel. The tester operates the interface as a customer and records what happened.
 
-The first investigation uses Tasting Loops itself. A creator asks for three names, ranks them in the real panel, and expects another board. The tester follows the customer’s journey and records where the request reached the widget, conversation and server. A deliberately faulty date picker from the original brief is a small internal regression for the diagnostic report. [Engineering architecture and lane ownership](discussions/02-engineering-architecture.md)
+The first journey uses Tasting Loops. Ask for names, rank the first three, save, and check that a different board appears. A useful failure report shows the last successful step and its evidence, down to whether the panel sent a message, the assistant called a tool, and the next board rendered.
+
+The build is in progress. The separate capabilities under verification include GPT Computer Use, Playwright observation, native invocation of the tester plugin, and same-session viewing. [Current product brief](discussions/03-what-we-need-to-build.md) · [Build lanes and acceptance criteria](discussions/04-build-lanes.md)
 
 ## Project origin
 
