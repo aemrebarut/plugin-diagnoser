@@ -1,0 +1,5 @@
+{
+  "name": "drawio",
+  "connection": {"url": "http://127.0.0.1:54130/mcp"},
+  "open": {"name": "create_diagram", "arguments": {}}
+}

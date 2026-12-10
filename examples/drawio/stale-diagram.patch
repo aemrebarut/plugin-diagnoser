@@ -1,0 +1,34 @@
+--- a/mcp-app-server/src/shared.js
++++ b/mcp-app-server/src/shared.js
+@@ -11318,8 +11318,12 @@
+   currentSourceFormat = CONVERT_FORMAT_NAMES[format] || null;
+ }
+ 
++var firstDiagramReceived = false;
++
+ app.ontoolinputpartial = function(params)
+ {
++  if (firstDiagramReceived) return;
++
+   if (params && isSemanticArgs(params.arguments))
+   {
+     shownFromDescription = true;
+@@ -11537,6 +11541,8 @@
+ 
+ app.ontoolinput = function(params)
+ {
++  if (firstDiagramReceived) return;
++
+   var args = (params && params.arguments) || {};
+   var mermaidText = args.mermaid;
+ 
+@@ -11658,6 +11664,9 @@
+ 
+ app.ontoolresult = function(result)
+ {
++  if (firstDiagramReceived) return;
++  firstDiagramReceived = !result.isError;
++
+   // No description or conversion preview after this: the result is the diagram.
+   semanticResultSeen = true;
+   semanticPending = null;
