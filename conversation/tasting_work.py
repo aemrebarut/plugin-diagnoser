@@ -3,6 +3,7 @@
 import asyncio
 from copy import deepcopy
 import json
+import re
 
 from .codex_backend import ConversationError, RateLimited
 
@@ -15,6 +16,17 @@ DELEGATE = {
                    "Returns the exact completed submit arguments. Use the named target tool to submit.",
     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
 }
+
+
+def requested_refill(result):
+    # The target currently returns this route in MCP text rather than structuredContent.
+    for item in result.get("content", []):
+        if item.get("type") == "text":
+            match = re.search(r"In this same turn call taste\.feedBatch with version 1, sessionId "
+                              r"([\w-]+) and groupId ([\w-]+)\.", item.get("text", ""))
+            if match:
+                return {"sessionId": match[1], "groupId": match[2]}
+    return None
 
 
 def _object(properties):

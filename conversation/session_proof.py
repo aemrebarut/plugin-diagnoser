@@ -57,6 +57,7 @@ async def exercise(label):
 async def main():
     rows = await asyncio.gather(exercise("A"), exercise("B"))
     assert rows[0]["providerThreadId"] != rows[1]["providerThreadId"]
+    assert len({turn for row in rows for turn in row["providerTurns"]}) == 4
     print(json.dumps(rows, indent=2))
 
 

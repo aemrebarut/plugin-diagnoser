@@ -58,7 +58,7 @@ def _failure(output):
 _DISABLED = (
     "apps", "plugins", "shell_tool", "unified_exec", "hooks", "code_mode",
     "browser_use", "browser_use_external", "computer_use",
-    "in_app_browser", "image_generation", "multi_agent", "goals", "memories",
+    "in_app_browser", "image_generation", "multi_agent", "multi_agent_v2", "goals", "memories",
     "remote_plugin", "workspace_dependencies", "skill_mcp_dependency_install",
 )
 _BRIDGE = Path(__file__).resolve().with_name("stdio_bridge.py")

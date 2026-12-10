@@ -5,11 +5,12 @@ import uuid
 
 from . import codex_backend, tasting_work
 from .codex_backend import ConversationError
-from .thread import Parent
+from .thread import Parent, ProviderTurnFailed
 
 
 _INSTRUCTIONS = """You are the responding assistant in a disposable customer chat, with its connected
-plugin. The JSON conversation is the ordered chat transcript; respond to its last message in context.
+plugin. Respond to the latest customer or panel message in context. If given a JSON conversation,
+interpret it as ordered role/content messages.
 The customer and panel drive the UI. Do not simulate their clicks, infer placements, rank on their
 behalf, or claim the browser rendered anything. Use the discovered tools for requests that need the
 plugin. Follow their schemas, returned instructions, receipts, and rubrics. Respect panel-provided
@@ -50,6 +51,7 @@ async def run_turn(history, tools, call_tool, emit, *, complete, assignment, wor
     visible = _visible_tools(tools)
     turn_id = uuid.uuid4().hex
     calls = 0
+    pending = None
 
     async def observe(kind, data):
         await emit(kind, {"turnId": turn_id, **data})
@@ -70,7 +72,7 @@ async def run_turn(history, tools, call_tool, emit, *, complete, assignment, wor
         model_tools.append(tasting_work.DELEGATE)
 
     async def dispatch(name, args):
-        nonlocal calls
+        nonlocal calls, pending
         calls += 1
         call_id = f"{turn_id}-{calls}"
         if calls > 64:
@@ -101,6 +103,13 @@ async def run_turn(history, tools, call_tool, emit, *, complete, assignment, wor
         except Exception:
             model_result = _error("Target call failed without a usable receipt. Check the host timeline.")
         await emit("assistant.tool.completed", {**receipt, "ok": not model_result.get("isError", False)})
+        if not model_result.get("isError") and "taste.feedBatch" in work_claims:
+            if pending and name == pending["expected"] and all(args.get(k) == v for k, v in pending["route"].items()):
+                pending = ({**pending, "expected": "taste.submitFeed"} if name == "taste.feedBatch" else None)
+            if name in work_claims.values():
+                route = tasting_work.requested_refill(model_result)
+                if route:
+                    pending = {"afterCallId": call_id, "expected": "taste.feedBatch", "route": route}
         if name in work_claims:
             try:
                 work.claim(name, args, model_result)
@@ -121,6 +130,8 @@ async def run_turn(history, tools, call_tool, emit, *, complete, assignment, wor
         if isinstance(exc, ConversationError):
             raise
         raise ConversationError("Responding assistant could not finish this turn.") from None
+    if pending:
+        await observe("assistant.continuation.missing", pending)
     await emit("assistant.turn.completed", {"turnId": turn_id, "calls": calls, "assignments": work.workers})
     return text
 
@@ -139,29 +150,46 @@ class Session:
         self._lock = asyncio.Lock()
         self._closed = False
         self._last_history = []
+        self._last_reply = None
+        self._active = None
 
     async def __call__(self, history, tools, call_tool, emit):
         async with self._lock:
             if self._closed:
                 raise ConversationError("This run's provider session is closed.")
             messages = [{"role": m["role"], "content": m["content"]} for m in history]
+            if self._last_reply is not None and messages == self._last_history:
+                # A repeated delivery of the same host history must not replay target writes.
+                return self._last_reply
             old_len = len(self._last_history)
-            if (not messages or messages[-1]["role"] != "user"
-                or messages[:old_len] != self._last_history
-                or len(messages) != old_len + (2 if old_len else 1)
-                or (old_len and messages[-2]["role"] != "assistant")):
+            appended = [m["role"] for m in messages[old_len:]]
+            expected = ["assistant", "user"] if self._last_reply is not None else ["user"]
+            if messages[:old_len] != self._last_history or appended != expected:
                 raise ConversationError("Expected exactly one new customer or panel message in the same run.")
+            self._active = asyncio.current_task()
             try:
                 reply = await run_turn(messages[-1:], tools, call_tool, emit, complete=self._parent.complete,
                                        assignment=codex_backend.assignment, work=self._work)
+            except ProviderTurnFailed:
+                self._last_history, self._last_reply = messages, None
+                raise
             except BaseException:
                 self._closed = True
                 await self._parent.close()
                 raise
-            self._last_history = messages
+            finally:
+                self._active = None
+            self._last_history, self._last_reply = messages, reply
             return reply
 
     async def aclose(self):
+        if self._active is asyncio.current_task():
+            raise ConversationError("Run disposal must be initiated outside the active response.")
+        self._closed = True
+        if self._active is not None:
+            self._active.cancel()
         async with self._lock:
-            self._closed = True
             await self._parent.close()
+            self._last_history.clear()
+            self._last_reply = None
+            self._work = None

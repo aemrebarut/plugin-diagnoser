@@ -82,3 +82,73 @@ class VisibilityTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await run_turn(history, tools, target, AsyncMock(), complete=model,
                                         assignment=AsyncMock()), "Done.")
         target.assert_awaited_once_with("visible", {})
+
+
+class SessionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_duplicate_delivery_new_message_only_and_close(self):
+        from .agent import Session
+        session = Session()
+        session._parent = AsyncMock()
+        session._parent.complete.side_effect = ["One.", "Two."]
+        user = {"role": "user", "content": "First"}
+        followup = {"role": "user", "content": "Panel receipt"}
+        callback = AsyncMock()
+        self.assertEqual(await session([user], [], callback, callback), "One.")
+        self.assertEqual(await session([user], [], callback, callback), "One.")
+        await session([user, {"role": "assistant", "content": "One."}, followup], [], callback, callback)
+        self.assertEqual([a.args[0] for a in session._parent.complete.await_args_list], [[user], [followup]])
+        await session.aclose()
+        with self.assertRaisesRegex(RuntimeError, "closed"):
+            await session([user], [], callback, callback)
+
+    async def test_wrong_provider_thread_is_rejected(self):
+        from collections import deque
+        from .thread import Parent
+        parent = Parent()
+        parent.thread_id, parent.tools = "our-thread", []
+        parent.rpc = AsyncMock()
+        parent.rpc.request.return_value = {"turn": {"id": "turn"}}
+        parent.rpc.events = deque([{"method": "turn/started",
+                                    "params": {"turn": {"id": "turn"}, "threadId": "foreign-thread"}}])
+        with self.assertRaisesRegex(RuntimeError, "thread ID mismatch"):
+            await parent.complete([{"role": "user", "content": "Panel"}], [], AsyncMock(), "", AsyncMock())
+        self.assertFalse(parent.ready.is_set())
+
+    async def test_missed_refill_emits_diagnostic_without_synthetic_call(self):
+        target = AsyncMock(side_effect=[batch(), {"content": [{"type": "text", "text":
+            "Generated 3 candidates. The board is ready. In this same turn call taste.feedBatch with version 1, "
+            "sessionId s and groupId g. Delegate the returned assignments."}]}])
+        emit = AsyncMock()
+
+        async def model(history, tools, dispatch, instructions, observe):
+            await dispatch("taste.batch", {"sessionId": "s", "batchId": "b"})
+            delegated = await dispatch("delegate_assignments", {})
+            submit = json.loads(delegated["content"][0]["text"])
+            await dispatch(submit["tool"], submit["arguments"])
+            return "First board ready."
+
+        tools = [{"name": name, "inputSchema": {}} for name in
+                 ("taste.batch", "taste.submitBatch", "taste.feedBatch", "taste.submitFeed")]
+        await run_turn([], tools, target, emit, complete=model,
+                       assignment=AsyncMock(side_effect=['{"name":"Pear"}', '{"c":4}']))
+        self.assertEqual([a.args[0] for a in target.await_args_list], ["taste.batch", "taste.submitBatch"])
+        missing = next(data for k, data in [e.args for e in emit.await_args_list] if k == "assistant.continuation.missing")
+        self.assertEqual((missing["expected"], missing["route"]), ("taste.feedBatch", {"sessionId": "s", "groupId": "g"}))
+
+    async def test_disposal_cancels_active_turn(self):
+        import asyncio
+        from .agent import Session
+        session = Session()
+        entered = asyncio.Event()
+
+        async def pending(*args):
+            entered.set()
+            await asyncio.Event().wait()
+
+        session._parent = AsyncMock()
+        session._parent.complete.side_effect = pending
+        turn = asyncio.create_task(session([{"role": "user", "content": "Open"}], [], AsyncMock(), AsyncMock()))
+        await entered.wait()
+        await asyncio.wait_for(session.aclose(), 2)
+        self.assertTrue(turn.cancelled())
+        session._parent.close.assert_awaited()

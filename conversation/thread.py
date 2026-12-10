@@ -15,6 +15,10 @@ from . import codex_backend as codex
 from .codex_backend import ConversationError
 
 
+class ProviderTurnFailed(ConversationError):
+    """The provider confirmed the exact turn failed; its live parent can continue."""
+
+
 class Rpc:
     def __init__(self, proc):
         self.proc = proc
@@ -91,13 +95,18 @@ class Parent:
         self.thread_id = None
         self.tools = None
         self.call = None
+        self.ready = None
         self.observe = None
         self.turns = 0
 
     async def _call(self, name, args):
         if self.call is None:
             raise ConversationError("Tool call outside active parent turn.")
-        return await self.call(name, args)
+        ready, call = self.ready, self.call
+        await ready.wait()
+        if call is not self.call:
+            raise ConversationError("Tool call outlived its provider turn.")
+        return await call(name, args)
 
     async def _observe(self, kind, data):
         if self.observe:
@@ -159,7 +168,7 @@ class Parent:
                             "ephemeral": True, "mcpServers": sorted(enabled)})
 
     async def complete(self, messages, tools, call, instructions, observe):
-        self.call, self.observe = call, observe
+        self.call, self.observe, self.ready = call, observe, asyncio.Event()
         try:
             if not self.rpc:
                 await self.start(tools, instructions)
@@ -188,15 +197,20 @@ class Parent:
                     raise ConversationError("Codex provider turn or thread ID mismatch.")
                 if kind == "turn/started":
                     confirmed = True
+                    self.ready.set()
                     await observe("assistant.provider.turn_started", receipt)
                 elif kind == "item/completed":
                     item = data["item"]
                     if item["type"] == "agentMessage" and item.get("phase") != "commentary":
                         final = item["text"]
                 else:
-                    if not confirmed or data["turn"]["status"] != "completed" or not final:
-                        raise codex._failure(json.dumps(data["turn"].get("error")).encode())
+                    if not confirmed:
+                        raise ConversationError("Provider completed a turn without confirming its start.")
                     self.turns += 1
+                    if data["turn"]["status"] != "completed" or not final:
+                        reason = codex._failure(json.dumps(data["turn"].get("error")).encode())
+                        await observe("assistant.provider.turn_failed", {**receipt, "reason": str(reason)})
+                        raise ProviderTurnFailed(str(reason))
                     await observe("assistant.provider.turn_completed", receipt)
                     return final
         finally:
