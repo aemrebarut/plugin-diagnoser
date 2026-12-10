@@ -2,12 +2,14 @@
 
 This side-by-side demo tests a user-visible claim against the tool receipt that produced it. OpenAI’s **Call Server Tool** widget lets a customer choose d6, d12 or d20 and press **Roll**. The original displays the number and die type returned by the server. The deliberately broken version displays the right number with a hard-coded d20 label.
 
-| Scenario | Interactive host | Upstream MCP endpoint | Captured result |
-| --- | --- | --- | --- |
-| `openai-dice` | [Healthy run](http://127.0.0.1:9460/runs/022f431a560b8471b5bea90b807f9bc2) | `http://127.0.0.1:9462/mcp` | [6 on a d6](evidence/openai-dice-desktop.png) |
-| `openai-dice-broken` | [Broken run](http://127.0.0.1:9461/runs/dbffa2fcf1ee17d084e6e05330154fe4) | `http://127.0.0.1:9463/mcp` | [5 on a d20 after a d6 roll](evidence/openai-dice-broken-desktop.png) |
+**First time here?** The [creator and agent guide](../../README.md#the-long-version) starts from a clean clone, builds both variants, discovers their real resources, runs all six local services on unused ports and produces fresh watch URLs. The screenshots below are recorded evidence.
 
-These links are local to the demo machine and identify the recorded runs while the hosts are running. Open each link, leave **d6** selected, and press **Roll** once. The last roll belongs to the mounted widget, so reopening a page gives you a fresh panel. The random number can differ on every press.
+| Scenario | Recorded customer view | Observable result |
+| --- | --- | --- |
+| `openai-dice` | [Healthy widget](evidence/openai-dice-panel.png) | d6 is selected; the widget shows 6 on a d6. |
+| `openai-dice-broken` | [Broken widget](evidence/openai-dice-broken-panel.png) | d6 is selected; the widget shows 5 on a d20. |
+
+The random number can differ on every press. The tested claim is the die label after a real roll.
 
 ## What the tester checks
 
@@ -60,4 +62,4 @@ The verifier sends the same request through each new run’s message endpoint, o
 
 Desktop Chrome observed an absent result label before the click and a newly rendered result afterward in each run. The healthy run matched the d6 receipt. The broken run preserved the server number and failed the die-label check. The host also logged the SDK’s unsupported size-change notification; both controls and results remained visible. This proof covers the loopback host and Playwright driver. Native ChatGPT and GPT Computer Use were not exercised. [Tool receipts and browser results](evidence/proof.json) · [Healthy panel](evidence/openai-dice-panel.png) · [Broken panel](evidence/openai-dice-broken-panel.png)
 
-The independent tester also created both variants through its outer stdio MCP interface. In those runs the widget requested six sides at event 23 and received a successful six-sided receipt at event 24. The healthy run passed; the broken run failed the visible label check. These local watch pages show the tester’s browser without mounting another widget. [Watch the healthy run](http://127.0.0.1:19462/watch/23a92a1eeae22f005eadca9ca0aa5d25) · [Watch the broken run](http://127.0.0.1:19462/watch/f52f5409363abb882f247ae63a1e6d7d)
+The independent tester also created both variants through its outer stdio MCP interface. In those runs the widget requested six sides at event 23 and received a successful six-sided receipt at event 24. The healthy run passed; the broken run failed the visible label check. The watch URL returned by a new run shows the tester's browser without mounting another widget. [Paired tester receipts and failure report](../../tester/evidence/openai-dice-pair.json)

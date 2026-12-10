@@ -2,6 +2,8 @@
 
 A creator describes a journey. The tester opens a disposable browser, operates the customer interface with the selected driver, and reports what appeared on screen. The plugin ZIP contains the outer MCP launcher, its connection manifests and two skills. The demo machine also needs a Plugin Diagnoser checkout for the host and browser service, Python 3.12, uv, and Google Chrome.
 
+For a creator's own plugin, give a **local coding agent** the repository or disposable MCP URL and the expected visible journey. The agent prepares the target, discovers its opener and widget, and registers the browser checks. The remote tools in an installed private plugin operate those configured scenarios. To rehearse a real widget, use the complete healthy and broken dice walkthrough. [Creator and agent guide](https://github.com/aemrebarut/plugin-diagnoser/blob/main/README.md#the-long-version)
+
 ## 1. Start a one-message demo
 
 From the **repository root**, run each command in its own terminal. Keep all three running. These ports must be free; use a separate demo environment if they are already serving someone else.
@@ -33,14 +35,14 @@ For **local Codex** instead, use the checkout's marketplace. Run `codex plugin m
 
 ## 3. Show one run
 
-> Use Plugin Journey Tester to create a handoff run, drive it with Playwright, and show the result. Tell me the unique phrase and the run ID.
+> Use Plugin Journey Tester to create a handoff run, immediately open its Run viewer here, drive it with Playwright, and show the result. Tell me the unique phrase and the run ID.
 
 | Model-facing tool | Demo action |
 | --- | --- |
 | `create_run(request, scenario="handoff")` | Save the returned run ID, nonce and watch URL. |
+| `open_viewer(run_id)` | Call in the original conversation immediately after creation. Follow the checks, expected/observed text and runner image for this run while the driver works. |
 | `drive_run(run_id, driver="playwright")` | Explicitly select Playwright for this first demo. |
 | `run_results(run_id)` | Poll until terminal. Match the actor, phrase and visible transcript to the same run. |
-| `open_viewer(run_id)` | Open the existing run in ChatGPT. Opening **Run viewer** from the conversation panel lets you enter a run ID. A finished run displays its recorded evidence. |
 | `close_run(run_id)` | Release the browser after inspecting the result. The local evidence remains. |
 
 Open the returned watch URL **on the demo machine**. The MCP tunnel carries tool calls and registered resources; it does not make loopback web links reachable from another device. Builds that include `live-view.html` can advertise the tester's read-only outer viewer. Verify it in the installed ChatGPT conversation before saying it rendered there. The tested creator's interactive widget stays in the external mock.

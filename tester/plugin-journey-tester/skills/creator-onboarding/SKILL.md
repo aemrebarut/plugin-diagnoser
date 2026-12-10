@@ -1,17 +1,19 @@
 ---
 name: creator-onboarding
-description: Connect a creator's existing MCP Apps widget to Plugin Diagnoser, verify its real opener and HTML, and hand a local test scenario to the host.
+description: Use when a creator gives a local coding agent a plugin repo or test MCP URL and a visible customer journey. Set up a disposable target, run the browser test, and return evidence and a diagnosis.
 ---
 
 # Onboard a creator's widget
 
-Work from the Plugin Diagnoser repository root. The deliverable is a server-side scenario file and the first-open evidence for the creator's existing panel. The host consumes that file when it creates a run. Use a disposable backend or an account the creator provides for testing. The opening check calls the real tool and can create backend state.
+Start from the creator's two inputs: **the plugin repo or test MCP URL**, and **what a customer should do and see**. As their local coding agent, own checkout, setup, registration, the browser run and the report. Infer launch commands, opener names and arguments, resource URI, selectors, ports and checks from the project and discovery. Ask the human only for unavailable test credentials or business expectations you cannot infer.
 
-In ChatGPT, confirm the operator has a local Plugin Diagnoser checkout on the machine serving the tester. When only the four remote tester tools are available, the operator runs the shell commands below in that checkout and reports the redacted check output. The tester tools operate already-configured scenarios. Keep the test credential on that machine.
+From a clean machine clone `https://github.com/aemrebarut/plugin-diagnoser.git`. Work from its root. The detailed runbook covers prerequisites, a tested healthy/broken OpenAI dice control, and complete service commands with isolated ports. Follow its **Bring your own plugin** section for the provided target. [Creator and agent runbook](https://github.com/aemrebarut/plugin-diagnoser/blob/main/README.md#the-long-version)
+
+A local agent can read the creator's repo, start services and write files. If you are in a ChatGPT conversation with only the installed tester tools, operate an already registered scenario. For a new target, give the local coding agent the two inputs and runbook; resume in the original conversation with the registered scenario name. The remote tools cannot clone or register a local repository.
 
 ## Inspect the project and identify the journey
 
-1. Read the creator's launch docs, tool registration and resource handler. Use `rg -n 'resourceUri|outputTemplate|entrypoints|read_resource|registerAppTool|registerAppResource' <project>` to locate candidates. Identify the development Streamable HTTP route, its authentication, its state store, and its supported method of starting a fresh target session. Leave the creator's UI and live configuration unchanged.
+1. Clone the creator's Git URL or local checkout into a separate working directory. For a supplied disposable endpoint, connect directly. Read the creator's launch docs, tool registration and resource handler. Use `rg -n 'resourceUri|outputTemplate|entrypoints|read_resource|registerAppTool|registerAppResource' <project>` to locate candidates. Identify the development Streamable HTTP route, its authentication, its state store, and its supported method of starting a fresh target session. Leave the creator's UI and live configuration unchanged.
 2. Identify the user action that should open the panel and the visible outcome the creator expects. Read the opener's actual input schema. Put only tool parameters there; the customer journey belongs in the scenario's `prompt`. A target-specific session hint belongs in MCP metadata when supported.
 3. Start the creator's test service with its test store. Put any bearer in an environment variable in the process that runs onboarding and the host. The scenario stores only its variable name. Keep private files and full target traces out of Git, chat and browser payloads. For Tasting Loops, use the isolated launcher below.
 
@@ -33,7 +35,17 @@ The check initializes MCP, pages through tool descriptors, validates the opening
 uv run --script onboarding/start.py check /tmp/calendar-scenario.json
 ```
 
-Pass the scenario path and the name or private file location of its environment variable to the host operator. Have them load the environment **server-side** before starting the host. The host imports `onboarding.target.Target`; install `onboarding/requirements.txt` in its Python environment. Construct one target per browser run and `await target.aclose()` on teardown. Each target keeps its own MCP transport and supplies a unique `openai/session` hint. Confirm that the creator's backend actually isolates its data by session or supply a separate disposable account/store for each test.
+## Register, drive and report the visible journey
+
+1. Write a local tester plan with the same `scenario` string as the generated host scenario's `name`, the creator's `request` and ordered `checks`. Use the real opener and caller in the first check. Use an actual widget control, a CSS outcome selector and the exact expected text for a click check. Inspect `examples/openai-dice/openai-dice.plan.json` for a click and its visible result or `tester/examples/followup.json` for a receipt/visible-field check. Keep credentials server-side.
+2. From the checkout install `host/requirements.txt`, `onboarding/requirements.txt` and `tester/requirements.txt` in a Python 3.12 environment. The host needs an authenticated Codex CLI and the browser service needs Chrome or installed Playwright Chromium. Start the target using its test settings. Start `python -m host --port HOST_PORT --scenario SCENARIO_FILE` with the test bearer available to the host. Then start `python tester/service.py --port TESTER_PORT --host-url HOST_ORIGIN --plan PLAN_FILE --artifacts ARTIFACT_DIR`. For multiple planned targets use repeatable `--route HOST_ORIGIN PLAN_FILE`. Replace the uppercase terms with real local values; the runbook supplies runnable examples.
+3. In another shell, set `PD_TESTER_URL` to that tester origin and start `uv run --python 3.12 --script tester/plugin-journey-tester/server.py --http-port OUTER_PORT`. The outer server's inline dependencies keep its MCP SDK separate. Use the printed addresses from the runbook. Only this outer MCP endpoint belongs behind the private ChatGPT tunnel. Use a new disposable backend session or test account for each run. Browser teardown alone does not reset target data.
+4. Use a local MCP client, or mention the installed private tester in the **original ChatGPT conversation**. Call `create_run(request, scenario)` once and immediately `open_viewer(run_id)` there. Keep that same run ID. Start the requested driver with `drive_run`; choose Playwright explicitly for a repeatable regression, or use the API computer driver when requested and configured. Watch the live Pending/Checking/Passed/Failed steps, expected/observed values and runner image. For external desktop Computer Use, preserve the native trace and browser witness.
+5. Poll `run_results(run_id)`. Read the first missed check, the associated tool request/receipt and the actual screenshot. Give the creator the outcome, driver, run ID, screenshot and minimal evidence-backed repair. If the native panel stays blank, return the available result image and open the **same run's** watch URL on the tester machine. Mark it external. If only archived evidence survives, label it recorded. Close with `close_run(run_id)` after inspection. Preserve the scoped local result and timeline for a rerun after the fix.
+
+## Handle a nonstandard target
+
+The existing adapter expects MCP Streamable HTTP, a model-visible opening tool advertising a `ui://` HTML resource, and a supported widget bridge. It accepts loopback HTTP or test HTTPS and an optional bearer environment variable. Prefer an existing test transport if one is available. A stdio-only or legacy SSE target may need a thin server-side transport adapter; preserve its actual schemas, calls, errors and resource bytes. A site preview without a registered widget can only prove website behavior until the creator's actual HTML is exposed as an MCP resource. For a native-only API or unavailable host capability, record the exact missing method/behavior and report unsupported, unless a scoped adapter preserves the contract. Identify adapted behavior in the result. Never simulate the successful business outcome.
 
 ## Run the real Tasting Loops example
 
@@ -71,4 +83,4 @@ To stop the launched process, press Ctrl-C in its terminal. Keep the printed dir
 
 ## Verify the selected browser driver
 
-Before claiming Computer Use coverage, run the [driver onboarding and one-message check](../../onboarding/computer-use.md). Configure credentials only for the API-backed driver. For ChatGPT's built-in Computer Use, provision a visible disposable Chrome tab and provide the exact native prompt after the read-only observer reports READY. Keep the real actor's trace, the matching composer event, and the before/after screenshots under the same run ID. Record the API and native verdicts separately.
+Before claiming Computer Use coverage, run the [driver onboarding and one-message check](https://github.com/aemrebarut/plugin-diagnoser/blob/main/onboarding/computer-use.md). Configure credentials only for the API-backed driver. For ChatGPT's built-in Computer Use, provision a visible disposable Chrome tab and provide the exact native prompt after the read-only observer reports READY. Keep the real actor's trace, the matching composer event, and the before/after screenshots under the same run ID. Record the API and native verdicts separately.
