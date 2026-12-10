@@ -46,3 +46,8 @@ class WidgetPolicyTest(unittest.TestCase):
         self.assertEqual(policy["style-src"], "'unsafe-inline'")
         self.assertEqual(policy["img-src"], "data: blob:")
         self.assertEqual(policy["font-src"], "data:")
+
+    def test_sources_match_browser_origin_serialization(self):
+        policy = directives({"ui": {"csp": {"connectDomains": ["HTTPS://API.example:443/",
+                                                                "http://localhost:080"]}}})
+        self.assertEqual(policy["connect-src"], "https://api.example http://localhost")

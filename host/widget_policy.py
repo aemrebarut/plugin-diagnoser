@@ -14,12 +14,14 @@ def _origins(values):
             match = _ORIGIN.fullmatch(value) if isinstance(value, str) else None
             if not match:
                 continue
-            host, port = match.groups()
-            origin = host.lower()
+            address, port = match.groups()
+            origin = address.lower()
             if port is not None:
                 if not 0 < int(port) <= 65535:
                     continue
-                origin += f":{int(port)}"
+                default_port = 443 if origin.startswith("https://") else 80
+                if int(port) != default_port:
+                    origin += f":{int(port)}"
             sources.append(origin)
     return " ".join(dict.fromkeys(sources))
 
