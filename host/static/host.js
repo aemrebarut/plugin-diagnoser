@@ -236,6 +236,7 @@ window.addEventListener("message", async event => {
 async function poll() {
   try {
     const state = await api("/state?after=" + cursor);
+    syncComposerModel(state);
     el("request").textContent = state.request;
     const title = state.scenario.replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
     el("topic").textContent = title;
@@ -277,11 +278,62 @@ if (layoutToggle) {
 }
 const form = document.querySelector(".composer");
 const composer = form.querySelector("textarea");
-const send = form.querySelector("button");
+const send = form.querySelector('[data-testid="send"]');
+const modelSelect = el("composer-model");
+let catalogKey = null;
+let draftModel = null;
+
+function syncComposerModel(state) {
+  const options = state.modelOptions;
+  const supported = !state.handoffOnly && Array.isArray(options) && options.length > 0;
+  modelSelect.parentElement.hidden = !supported;
+  if (!supported) {
+    draftModel = null;
+    return;
+  }
+  const key = JSON.stringify(options);
+  if (key !== catalogKey) {
+    const entries = options.map(model => new Option(model.label, model.id));
+    if (!entries.some(option => option.value === "")) {
+      entries.unshift(new Option("Configured default", ""));
+    }
+    modelSelect.replaceChildren(...entries);
+    catalogKey = key;
+  }
+  const selected = state.selectedModel || "";
+  if (draftModel === selected || !Array.from(modelSelect.options).some(option => option.value === draftModel)) {
+    draftModel = null;
+  }
+  const value = draftModel ?? selected;
+  if (modelSelect.value !== value) modelSelect.value = value;
+}
+modelSelect.addEventListener("change", () => { draftModel = modelSelect.value; });
+
+const actions = form.querySelector(".composer-actions");
+actions.addEventListener("keydown", event => {
+  if (event.key === "Escape" && actions.open) {
+    actions.open = false;
+    actions.querySelector("summary").focus();
+  }
+});
+actions.addEventListener("click", event => {
+  if (event.target.closest("a")) actions.open = false;
+});
+actions.addEventListener("focusout", event => {
+  if (!actions.contains(event.relatedTarget)) actions.open = false;
+});
+document.addEventListener("pointerdown", event => {
+  if (actions.open && !actions.contains(event.target)) actions.open = false;
+});
 function resizeComposer() {
+  send.hidden = !composer.value.trim();
   composer.style.height = "auto";
   composer.style.height = "min(" + (composer.scrollHeight + composer.offsetHeight - composer.clientHeight) + "px, 8rem)";
 }
+new ResizeObserver(() => {
+  // The mobile dock reserves room for the composer, including a multiline draft.
+  document.documentElement.style.setProperty("--composer-height", form.offsetHeight + "px");
+}).observe(form);
 composer.addEventListener("input", resizeComposer);
 resizeComposer();
 form.addEventListener("submit", async event => {
@@ -290,7 +342,9 @@ form.addEventListener("submit", async event => {
   const content = composer.value;
   send.disabled = true;
   try {
-    await api("/messages", {content});
+    const message = {content};
+    if (!modelSelect.parentElement.hidden) message.model = modelSelect.value;
+    await api("/messages", message);
     if (composer.value === content) {
       composer.value = "";
       resizeComposer();

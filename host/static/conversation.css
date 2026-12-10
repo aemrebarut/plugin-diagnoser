@@ -26,13 +26,81 @@
 .plugin-pane .pane-header { background: white; padding: 4px 12px; }
 #scenario { font: inherit; color: var(--text); border: 0; padding: 0; }
 .composer {
-  display: grid; grid-template-columns: minmax(0,1fr) auto;
-  align-items: end; min-height: 84px; margin: 4px 0 0;
-  padding: 8px 10px; border: 1px solid #dde3eb; border-radius: 19px;
-  box-shadow: 0 3px 14px rgb(24 48 76 / 6%); background: white;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 7px 9px;
+  border: 1px solid #dbe1e8;
+  border-radius: 22px;
+  box-shadow: 0 3px 14px rgb(24 48 76 / 6%);
+  background: white;
 }
-.composer textarea { align-self: start; width: 100%; padding: 7px; min-height: 44px; }
-.composer button { background: #305678; width: 36px; height: 36px; }
+.composer textarea { flex: none; width: 100%; padding: 9px 7px; min-height: 44px; }
+.composer-tools { display: flex; align-items: center; gap: 4px; }
+.composer-actions { position: relative; margin-inline-end: auto; }
+.composer-actions summary, .composer-tools button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+.composer-actions summary { list-style: none; cursor: pointer; font-size: 1.65rem; }
+.composer-actions summary::-webkit-details-marker { display: none; }
+.composer-actions summary:hover, .composer-actions[open] summary { background: var(--subtle); }
+.composer-menu {
+  position: absolute;
+  z-index: 5;
+  inset: auto auto calc(100% + 4px) 0;
+  min-width: 10rem;
+  padding: 5px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 5px 20px rgb(24 48 76 / 12%);
+}
+.composer-menu a { display: block; padding: 8px 10px; border-radius: 8px; text-decoration: none; font-size: .88rem; }
+.composer-menu a:hover, .composer-menu a:focus-visible { background: var(--subtle); }
+body:not(:has(#panel[data-published="true"])) .composer-menu a[href="#panel"] { display: none; }
+.composer-model { position: relative; min-width: 0; max-width: 60%; }
+.composer-model select {
+  appearance: none;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 5px 22px 5px 7px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: .86rem;
+  text-overflow: ellipsis;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.composer-model select:hover { background: var(--subtle); }
+.composer-model::after {
+  content: "";
+  position: absolute;
+  inset: 42% 9px auto auto;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.composer-tools .audio-control:disabled { color: #758092; background: transparent; }
+.composer-tools .voice-control:disabled { color: #5a7497; background: #e4edf7; }
+.audio-control svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; }
+.audio-control .slash { stroke-width: 2; filter: drop-shadow(0 -1px 0 white); }
+.composer [data-testid="send"] { background: #305678; color: white; }
 .run-footer { display: block; border: 0; }
 .timeline-pane { padding: 0 8px; }
 .timeline-pane:not([open]) { display: none; }
@@ -46,7 +114,13 @@
   .workspace { width: calc(100% - 24px); }
   .workbench { margin-block: 4px 10px; }
   body[data-panel-layout="inline"] .chat-pane { height: calc(100dvh - 66px - env(safe-area-inset-bottom)); }
-  .composer { min-height: 68px; }
+  .composer-tools { gap: 2px; }
+  body[data-panel-layout="inline"] .workspace:has(.composer:focus-within) { padding-bottom: env(safe-area-inset-bottom); }
   .plugin-pane .pane-header { display: flex; flex-wrap: wrap; }
   .run-context .run-id { width: auto; }
+}
+
+@media (max-width: 760px) and (min-height: 401px) {
+  body[data-panel-layout="side"] .activity-bar { bottom: calc(var(--composer-height, 100px) + 8px + env(safe-area-inset-bottom)); }
+  body[data-panel-layout="side"] .workspace { padding-bottom: calc(var(--composer-height, 100px) + 18px + env(safe-area-inset-bottom)); }
 }

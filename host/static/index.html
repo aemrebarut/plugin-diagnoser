@@ -22,7 +22,28 @@
           <div class="panel-body"><p id="panel-empty" class="panel-placeholder">The plugin panel will appear when the assistant opens it.</p></div>
         </section>
       </div>
-      <form class="composer"><textarea data-testid="composer" aria-label="Message" placeholder="Message the assistant…" rows="1" required></textarea><button type="submit" data-testid="send" aria-label="Send message"><span aria-hidden="true">↑</span></button></form>
+      <form class="composer">
+        <textarea data-testid="composer" aria-label="Message" placeholder="Message the assistant…" rows="1" required></textarea>
+        <div class="composer-tools">
+          <details class="composer-actions">
+            <summary aria-label="Composer actions" title="Composer actions"><span aria-hidden="true">+</span></summary>
+            <div class="composer-menu">
+              <a href="#timeline">Run details</a>
+              <a href="#panel">Show plugin panel</a>
+            </div>
+          </details>
+          <div class="composer-model" hidden>
+            <select id="composer-model" aria-label="Response model"></select>
+          </div>
+          <button type="button" class="audio-control" aria-label="Transcription unavailable" title="Transcription unavailable" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4m-3 0h6"/><path class="slash" d="m3 3 18 18"/></svg>
+          </button>
+          <button type="button" class="audio-control voice-control" aria-label="Voice mode unavailable" title="Voice mode unavailable" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4m4-7v10m4-14v18m4-15v12m4-8v4"/><path class="slash" d="m3 3 18 18"/></svg>
+          </button>
+          <button type="submit" data-testid="send" aria-label="Send message" title="Send message" hidden><span aria-hidden="true">↑</span></button>
+        </div>
+      </form>
     </section>
   </div>
   <div class="run-footer">
