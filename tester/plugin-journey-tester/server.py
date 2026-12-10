@@ -5,28 +5,62 @@
 """Local plugin tools. The browser service outlives each MCP client connection."""
 
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import CallToolResult, ImageContent, ToolAnnotations
 
 mcp = MCPServer("plugin-journey-tester", version="0.1.0")
 
 
-def service(path, method="GET", body=None):
-    url = os.environ.get("PD_TESTER_URL", "http://127.0.0.1:8878").rstrip("/") + path
+VIEW_URI = "ui://plugin-journey-tester/live-view.html"
+VIEW_TOOL = {"ui": {"resourceUri": VIEW_URI}, "openai/outputTemplate": VIEW_URI}
+TERMINAL = {"passed", "failed", "interrupted"}
+MAX_FRAME_BYTES = 5 * 1024 * 1024
+
+
+@mcp.resource(
+    VIEW_URI,
+    name="Journey viewer",
+    mime_type="text/html;profile=mcp-app",
+    meta={
+        "ui": {
+            "prefersBorder": True,
+            "csp": {"connectDomains": [], "resourceDomains": []},
+        },
+        "openai/ui": {
+            "availableDisplayModes": ["inline", "fullscreen"],
+            "preferredDisplayMode": "inline",
+        },
+    },
+)
+def viewer() -> str:
+    """Display this run's tester-controlled browser and its recorded outcome."""
+    return Path(__file__).with_name("live-view.html").read_text(encoding="utf-8")
+
+
+def service_url(path):
+    return os.environ.get("PD_TESTER_URL", "http://127.0.0.1:8878").rstrip("/") + path
+
+
+def service(path, method="GET", body=None, timeout=55):
     req = Request(
-        url,
+        service_url(path),
         data=json.dumps(body).encode() if body is not None else None,
         method=method,
         headers={"Content-Type": "application/json"},
     )
     try:
-        with urlopen(req, timeout=55) as response:
+        with urlopen(req, timeout=timeout) as response:
             return json.load(response)
     except HTTPError as exc:
         raise ValueError(
@@ -44,8 +78,8 @@ def path_for(run_id):
     return "/runs/" + run_id
 
 
-@mcp.tool()
-def create_run(request: str, scenario: str = "tasting-loops") -> dict:
+@mcp.tool(meta=VIEW_TOOL)
+def create_run(request: str, scenario: str = "tasting-loops") -> dict[str, Any]:
     """Create a disposable browser run for a locally configured scenario (tasting-loops, handoff, or a creator plan). Return its live watch link, checks, and customer instructions."""
     return service("/runs", "POST", {"request": request, "scenario": scenario})
 
@@ -58,8 +92,8 @@ def drive_run(
     return service(path_for(run_id) + "/drive", "POST", {"driver": driver})
 
 
-@mcp.tool()
-def run_results(run_id: str) -> dict:
+@mcp.tool(meta=VIEW_TOOL)
+def run_results(run_id: str) -> dict[str, Any]:
     """Read status, actual driver attribution, ordered checks, timeline and screenshots."""
     return service(path_for(run_id))
 
@@ -68,6 +102,110 @@ def run_results(run_id: str) -> dict:
 def close_run(run_id: str) -> dict:
     """Release the finished browser and host connection. The local evidence directory remains available."""
     return service(path_for(run_id), "DELETE")
+
+
+def read_png(path):
+    # Only service-relative paths built below reach the network. The viewer never
+    # dereferences URLs supplied by the host, a target plugin, or an archived report.
+    with urlopen(service_url(path), timeout=6) as response:
+        if response.headers.get_content_type() != "image/png":
+            raise ValueError("Unexpected frame format")
+        data = response.read(MAX_FRAME_BYTES + 1)
+    if not data.startswith(b"\x89PNG\r\n\x1a\n") or len(data) > MAX_FRAME_BYTES:
+        raise ValueError("Invalid or oversized frame")
+    return data
+
+
+def recorded_frame(run, prefix):
+    evidence = run.get("evidence") or []
+    if not evidence:
+        return None
+    if run["status"] == "failed":
+        shot = (run.get("failureReport") or {}).get("screenshot") or {}
+        url, label = shot.get("url"), shot.get("status")
+        if shot.get("step"):
+            label = f"{label}: {shot['step']}"
+        if not any(item.get("url") == url for item in evidence):
+            return None
+    else:
+        url, label = evidence[-1].get("url"), evidence[-1].get("label")
+    if not isinstance(url, str):
+        return None
+    path = urlsplit(url).path
+    if not re.fullmatch(re.escape(prefix) + r"/evidence/step-[0-9]+\.png", path):
+        return None
+    return path, label
+
+
+@mcp.tool(
+    meta={
+        "ui": {"visibility": ["app"]},
+        "openai/visibility": "private",
+        "openai/widgetAccessible": True,
+    },
+    annotations=ToolAnnotations(
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    ),
+)
+def read_viewer_frame(run_id: str) -> CallToolResult:
+    """Read the assigned browser frame or its terminal evidence and current run status."""
+    path = path_for(run_id)
+    prefix = "/watch/" + run_id
+
+    def read_status():
+        state = service(path, timeout=5)
+        if state.get("runId") != run_id:
+            raise ValueError("Tester returned a different run ID")
+        return state
+
+    run = read_status()
+    frame = {"source": "unavailable", "label": "No frame available"}
+    image = None
+    if run["status"] not in TERMINAL:
+        try:
+            image = read_png(prefix + "/frame")
+            frame = {"source": "live", "label": "Tester-controlled browser"}
+        except (OSError, ValueError):
+            pass
+        # The run can finish or be released during capture. Never label an
+        # archived screenshot as live, or an unrelated later frame as the failure.
+        run = read_status()
+    if run["status"] in TERMINAL:
+        image = None
+        frame = {"source": "unavailable", "label": "No recorded frame available"}
+        shot = recorded_frame(run, prefix)
+        if shot:
+            try:
+                image = read_png(shot[0])
+                frame = {"source": "evidence", "label": shot[1], "path": shot[0]}
+            except (OSError, ValueError):
+                pass
+    content = []
+    if image is not None:
+        frame["sha256"] = hashlib.sha256(image).hexdigest()
+        content.append(
+            ImageContent(
+                type="image",
+                mimeType="image/png",
+                data=base64.b64encode(image).decode("ascii"),
+            )
+        )
+    state = {
+        k: run.get(k)
+        for k in (
+            "runId",
+            "status",
+            "actors",
+            "lastSuccessful",
+            "nextExpected",
+            "detail",
+            "failureReport",
+        )
+    }
+    return CallToolResult(content=content, structuredContent={**state, "frame": frame})
 
 
 if __name__ == "__main__":
