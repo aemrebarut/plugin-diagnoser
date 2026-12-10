@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Selection widget</title>
+</head>
+<body>
+  <label>Selection <input id="selection" maxlength="80" disabled></label>
+  <button id="save" disabled>Save selection</button>
+  <p>Saved selection: <output aria-label="Saved selection"></output></p>
+  <p role="alert" hidden>Selection must be at most 80 characters.</p>
+  <script>
+    "use strict";
+    const selection = document.querySelector("#selection");
+    const saved = document.querySelector("output");
+    const save = document.querySelector("#save");
+    const error = document.querySelector('[role="alert"]');
+    // The fixture parent and widget document are served from the same HTTP origin.
+    // location.origin describes the URL; the sandboxed window itself has origin "null".
+    const hostOrigin = location.origin;
+    window.addEventListener("message", event => {
+      if (event.source !== parent || event.origin !== hostOrigin) return;
+      if (event.data?.type === "fixture/selection") {
+        const value = event.data.value;
+        selection.value = value ?? "";
+        saved.textContent = value ?? "None";
+        error.hidden = true;
+      } else if (event.data?.type === "fixture/invalid-selection") {
+        error.hidden = false;
+      } else {
+        return;
+      }
+      selection.disabled = save.disabled = false;
+    });
+
+    save.addEventListener("click", () => {
+      selection.disabled = save.disabled = true;
+      parent.postMessage({ type: "fixture/save-selection", value: selection.value }, hostOrigin);
+    });
+    parent.postMessage({ type: "fixture/read-selection" }, hostOrigin);
+  </script>
+</body>
+</html>

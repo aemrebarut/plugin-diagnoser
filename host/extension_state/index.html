@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'unsafe-inline'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Widget state fixture</title>
+</head>
+<body>
+  <h1>Widget state fixture</h1>
+  <p>Save a selection, then remount the widget or switch runs. Each widget has its own
+    selection in this page’s memory. Reloading the page clears all four selections.</p>
+  <label for="run">Run</label>
+  <select id="run"><option>A</option><option>B</option></select>
+  <label for="widget">Widget</label>
+  <select id="widget"><option>A</option><option>B</option></select>
+  <button id="remount">Remount widget</button>
+  <div id="panel"></div>
+  <script>
+    "use strict";
+    const runs = { A: { A: null, B: null }, B: { A: null, B: null } };
+    const run = document.querySelector("#run");
+    const widget = document.querySelector("#widget");
+    const panel = document.querySelector("#panel");
+    let active;
+
+    function mount() {
+      const frame = document.createElement("iframe");
+      frame.title = "Selection widget";
+      frame.setAttribute("sandbox", "allow-scripts");
+      frame.src = "widget.html";
+      // The host chooses the slot. The identical widget documents never receive a storage key.
+      active = { frame, slots: runs[run.value], slot: widget.value };
+      panel.replaceChildren(frame);
+    }
+
+    window.addEventListener("message", event => {
+      const { frame, slots, slot } = active;
+      if (event.origin !== "null" || event.source !== frame.contentWindow) return;
+      const msg = event.data;
+      if (msg?.type === "fixture/save-selection") {
+        if (typeof msg.value !== "string" || msg.value.length > 80) {
+          event.source.postMessage({ type: "fixture/invalid-selection" }, "*");
+          return;
+        }
+        slots[slot] = msg.value || null;
+      } else if (msg?.type !== "fixture/read-selection") {
+        return;
+      }
+      // An opaque-origin document can only be targeted with "*".
+      event.source.postMessage({ type: "fixture/selection", value: slots[slot] }, "*");
+    });
+
+    run.addEventListener("change", mount);
+    widget.addEventListener("change", mount);
+    document.querySelector("#remount").addEventListener("click", mount);
+    mount();
+  </script>
+</body>
+</html>
