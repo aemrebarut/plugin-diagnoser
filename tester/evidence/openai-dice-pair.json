@@ -1,0 +1,124 @@
+{
+  "source": "openai/openai-apps-sdk-examples",
+  "upstreamRevision": "18cc38e78a968712c357bacdc3c79fead5bfc6b4",
+  "targetAndPlanCommit": "5e26102",
+  "request": "Open the Call Server Tool dice roller so I can roll a six-sided die myself.",
+  "caller": "local stdio MCP client",
+  "mcpTools": [
+    "create_run",
+    "drive_run",
+    "run_results",
+    "read_viewer_frame"
+  ],
+  "driver": "playwright",
+  "runs": [
+    {
+      "scenario": "openai-dice",
+      "runId": "e452bf8e8ab2b21f2f3d75d0ef39dc3d",
+      "watchUrl": "http://127.0.0.1:19463/watch/e452bf8e8ab2b21f2f3d75d0ef39dc3d",
+      "timelineUrl": "http://127.0.0.1:19463/watch/e452bf8e8ab2b21f2f3d75d0ef39dc3d/timeline",
+      "status": "passed",
+      "receivedAt": "2026-12-10T22:40:22.981207+00:00",
+      "backend": "codex app-server",
+      "model": "gpt-6.2-sol",
+      "assistantOpen": {
+        "tool": "call_server_tool",
+        "callSeq": 11,
+        "resultSeq": 12
+      },
+      "browserAction": {
+        "selector": "button:text-is(\"Roll\")",
+        "at": "2026-12-10T22:40:27.384799+00:00",
+        "driver": "playwright"
+      },
+      "widgetRoll": {
+        "tool": "call_server_tool__roll_dice",
+        "callSeq": 23,
+        "resultSeq": 24,
+        "arguments": {
+          "sides": 6
+        },
+        "returned": {
+          "sides": 6,
+          "rolled": 4
+        }
+      },
+      "comparison": {
+        "check": "Roll shows a six-sided die",
+        "before": null,
+        "expected": "on a d6",
+        "observed": "on a d6"
+      },
+      "failureReport": null,
+      "screenshot": {
+        "file": "openai-dice.png",
+        "sha256": "e14644c8b8bec7c69490344245311b376fc22389b96acd1f3c1310c6cdb16dd5",
+        "viewerFrame": "/watch/e452bf8e8ab2b21f2f3d75d0ef39dc3d/evidence/step-03.png"
+      }
+    },
+    {
+      "scenario": "openai-dice-broken",
+      "runId": "4f6aa5ea672bfda26470dd8fd66cfb74",
+      "watchUrl": "http://127.0.0.1:19463/watch/4f6aa5ea672bfda26470dd8fd66cfb74",
+      "timelineUrl": "http://127.0.0.1:19463/watch/4f6aa5ea672bfda26470dd8fd66cfb74/timeline",
+      "status": "failed",
+      "receivedAt": "2026-12-10T22:40:22.961981+00:00",
+      "backend": "codex app-server",
+      "model": "gpt-6.2-sol",
+      "assistantOpen": {
+        "tool": "call_server_tool",
+        "callSeq": 11,
+        "resultSeq": 12
+      },
+      "browserAction": {
+        "selector": "button:text-is(\"Roll\")",
+        "at": "2026-12-10T22:40:27.369062+00:00",
+        "driver": "playwright"
+      },
+      "widgetRoll": {
+        "tool": "call_server_tool__roll_dice",
+        "callSeq": 23,
+        "resultSeq": 24,
+        "arguments": {
+          "sides": 6
+        },
+        "returned": {
+          "sides": 6,
+          "rolled": 5
+        }
+      },
+      "comparison": {
+        "check": "Roll shows a six-sided die",
+        "before": null,
+        "expected": "on a d6",
+        "observed": "on a d20"
+      },
+      "failureReport": {
+        "runId": "4f6aa5ea672bfda26470dd8fd66cfb74",
+        "whatHappened": [
+          "Last verified step: Dice roller opened.",
+          "First unverified step: Roll shows a six-sided die.",
+          "After clicking button:text-is(\"Roll\"), expected 'on a d6' at #call-server-tool-root span.text-blue-500; observed 'on a d20'."
+        ],
+        "stopReason": "The widget did not show the expected change before the 45-second run deadline.",
+        "screenshot": {
+          "status": "at failure",
+          "url": "http://127.0.0.1:19463/watch/4f6aa5ea672bfda26470dd8fd66cfb74/evidence/step-02.png"
+        },
+        "potentialFixes": [
+          "Render the die label from the sides returned by the roll tool instead of a hard-coded value."
+        ],
+        "timelineUrl": "http://127.0.0.1:19463/watch/4f6aa5ea672bfda26470dd8fd66cfb74/timeline"
+      },
+      "screenshot": {
+        "file": "openai-dice-broken.png",
+        "sha256": "38c40be876269fbcc7bb77810cd5c935e8c4f4483a8efd818264922c55ca93c9",
+        "viewerFrame": "/watch/4f6aa5ea672bfda26470dd8fd66cfb74/evidence/step-02.png"
+      }
+    }
+  ],
+  "testerSetupFromIntegratedCheckout": "uv run --no-project --with-requirements tester/requirements.txt python tester/service.py --port 19463 --host-url http://127.0.0.1:8877 --route http://127.0.0.1:9460 examples/openai-dice/openai-dice.plan.json --route http://127.0.0.1:9461 examples/openai-dice/openai-dice-broken.plan.json --timeout 45 --artifacts runs/control-openai-dice",
+  "clientEnvironment": {
+    "PD_TESTER_URL": "http://127.0.0.1:19463"
+  }
+}

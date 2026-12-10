@@ -61,7 +61,7 @@ def get_run(request):
             shot["url"] = base + shot["url"][len(previous) :]
     archive = {"runId": rid, "archive": saved, "dir": directory}
     saved["failureReport"] = (
-        build_failure_report(saved, timeline(archive))
+        failure_report(saved, timeline(archive))
         if saved["status"] == "failed"
         else None
     )
@@ -115,9 +115,31 @@ def result(run):
         nativeChatGPTInvocation="unverified",
     )
     data["failureReport"] = (
-        build_failure_report(data, timeline(run)) if run["status"] == "failed" else None
+        failure_report(data, timeline(run)) if run["status"] == "failed" else None
     )
     return data
+
+
+def failure_report(data, rows):
+    comparison = data.get("comparison") or {}
+    if comparison.get("source") != "widget-click" or comparison["check"] != data.get(
+        "firstFailed"
+    ):
+        return build_failure_report(data, rows)
+    # The shared reporter interprets comparisons as tool-result fields. Here
+    # the expected text comes from the operator's plan and the evidence is UI.
+    report = build_failure_report({**data, "comparison": None}, rows)
+    expected = comparison["expected"]
+    observed = comparison["observed"]
+    selected = comparison["control"]
+    observed_text = repr(observed) if observed is not None else "no visible result"
+    report["whatHappened"].append(
+        f"After clicking {selected}, expected {expected!r} at {comparison['selector']}; observed {observed_text}."
+    )
+    if observed == expected == comparison["before"]:
+        report["whatHappened"].append("That text was already visible before the click.")
+    report["potentialFixes"] = [comparison["suggestion"]]
+    return report
 
 
 def diagnostics(events):
@@ -219,6 +241,8 @@ async def execute(app, run, actor):
                 if action.done():
                     await action
                 if len(run["passed"]) == len(run["checks"]) and run["actors"]:
+                    if actor == "playwright" and "click_witnesses" in run:
+                        await action  # Record the driver's completed click before sealing evidence.
                     outcome, detail = "passed", None
                     break
                 await asyncio.sleep(0.35)
@@ -226,6 +250,12 @@ async def execute(app, run, actor):
         raise
     except TimeoutError:
         outcome, detail = "failed", "Timed out waiting for the next observable check"
+        comparison = run.get("comparison") or {}
+        if (
+            comparison.get("source") == "widget-click"
+            and comparison["check"] not in run["passed"]
+        ):
+            detail = f"The widget did not show the expected change before the {run['timeout']}-second run deadline."
     except Exception as exc:
         # SDK and target error text can carry payloads. Only expose our own diagnostic messages.
         detail = (
@@ -257,13 +287,10 @@ async def create(request):
     if not isinstance(body, dict):
         raise web.HTTPBadRequest(text="Expected a JSON object")
     scenario, journey = body.get("scenario", "tasting-loops"), body.get("request")
-    plan = request.app["plan"]
-    supported = {"handoff", "tasting-loops"}
-    if plan:
-        supported.add(plan["scenario"])
+    routes = request.app["routes"]
     if (
         not isinstance(scenario, str)
-        or scenario not in supported
+        or scenario not in routes
         or not isinstance(journey, str)
         or not journey.strip()
     ):
@@ -271,8 +298,11 @@ async def create(request):
             text="Provide a journey request and a supported scenario"
         )
     app = request.app
+    host_url, plan = routes[scenario]
     async with app["http"].post(
-        app["host_url"] + "/runs", json={"scenario": scenario, "request": journey}
+        host_url + "/runs",
+        json={"scenario": scenario, "request": journey},
+        allow_redirects=False,
     ) as res:
         if res.status not in (200, 201):
             raise web.HTTPBadGateway(
@@ -280,7 +310,7 @@ async def create(request):
             )
         host = await res.json()
     run_id = host["runId"]
-    url = app["host_url"] + "/runs/" + run_id
+    url = host_url + "/runs/" + run_id
     if (
         not re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", run_id)
         or host["url"] != url
@@ -299,7 +329,7 @@ async def create(request):
             scenario=scenario,
             request=journey,
             nonce=nonce,
-            plan=plan if plan and plan["scenario"] == scenario else None,
+            plan=plan,
             watch=app["base"] + "/watch/" + run_id,
             instructions=instructions,
             status="ready",
@@ -419,6 +449,34 @@ async def local_only(request, handler):
         ) from exc
 
 
+def loopback_origin(url):
+    host = urlsplit(url)
+    if (
+        host.scheme != "http"
+        or host.hostname not in ("localhost", "127.0.0.1")
+        or host.path not in ("", "/")
+        or host.query
+        or host.fragment
+        or host.username is not None
+        or host.port == 0
+    ):
+        raise ValueError("Expected a loopback HTTP origin")
+    return f"http://{host.netloc}"
+
+
+def scenario_routes(host_url, default_plan, extra_routes):
+    origin = loopback_origin(host_url)
+    routes = {"handoff": (origin, None), "tasting-loops": (origin, None)}
+    plans = ([(origin, default_plan)] if default_plan else []) + list(extra_routes)
+    for url, path in plans:
+        plan = load_plan(Path(path))
+        scenario = plan["scenario"]
+        if scenario in routes:
+            raise ValueError(f"Duplicate route for scenario {scenario!r}")
+        routes[scenario] = (loopback_origin(url), plan)
+    return routes
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8878)
@@ -428,6 +486,14 @@ def main():
         type=Path,
         help="Local JSON with ordered checks and Playwright clicks for another host scenario",
     )
+    parser.add_argument(
+        "--route",
+        action="append",
+        nargs=2,
+        default=[],
+        metavar=("HOST_ORIGIN", "PLAN_FILE"),
+        help="Route the scenario named in a local plan to a loopback host. Repeat for other scenarios.",
+    )
     parser.add_argument("--timeout", type=int, default=180, help="seconds per journey")
     parser.add_argument("--artifacts", type=Path, default=Path("runs/tester"))
     parser.add_argument(
@@ -435,22 +501,15 @@ def main():
         help="Attach to an existing loopback /runs/{id} reviewer fixture",
     )
     args = parser.parse_args()
-    host = urlsplit(args.host_url)
-    if (
-        host.scheme != "http"
-        or host.hostname not in ("localhost", "127.0.0.1")
-        or host.path.strip("/")
-        or host.query
-        or host.fragment
-        or host.username
-    ):
-        parser.error("--host-url must be a loopback HTTP origin")
+    try:
+        routes = scenario_routes(args.host_url, args.plan, args.route)
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        parser.error(str(exc))
     app = web.Application(middlewares=[local_only])
     app.update(
-        plan=load_plan(args.plan) if args.plan else None,
+        routes=routes,
         runs={},
         browser=Browser(),
-        host_url=args.host_url.rstrip("/"),
         timeout=args.timeout,
         base=f"http://127.0.0.1:{args.port}",
         allowed={f"127.0.0.1:{args.port}", f"localhost:{args.port}"},
