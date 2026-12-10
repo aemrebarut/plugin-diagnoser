@@ -38,7 +38,7 @@
   button { font:inherit; }
 </style>
 <body data-mode="inline">
-<main>
+<main data-bound="true">
   <figure aria-label="Runner browser">
     <div class="screen"><img id="frame" alt="Customer browser screenshot" aria-describedby="caption" hidden></div>
   </figure>
@@ -202,11 +202,14 @@ async function poll() {
     schedule(active === generation ? delay : 0);
   }
 }
-function reset() {
+function reset(choose = false) {
   generation++;
   clearTimeout(timer);
   runId = null;
-  delete document.querySelector('main').dataset.bound;
+  document.querySelector('main').toggleAttribute('data-bound', !choose);
+  el('choose').hidden = !choose;
+  el('id').textContent = '';
+  showText('progress', '');
   terminalSnapshot = finalizing = false;
   stopped = true;
   failures = 0;
@@ -219,14 +222,13 @@ function reset() {
 function bind(reply) {
   const state = reply?.structuredContent;
   if (!reply?.isError && state?.chooseRun && !expectedId) {
-    reset();
+    reset(true);
     el('status').textContent = 'Open an existing run';
     el('choose').hidden = false;
     return;
   }
   if (reply?.isError || !/^[a-zA-Z0-9_-]{1,100}$/.test(state?.runId || '')) {
-    reset();
-    el('status').textContent = 'Run unavailable';
+    if (!runId && reply?.isError) el('status').textContent = 'Run unavailable';
     return;
   }
   if (expectedId && state.runId !== expectedId) return;
@@ -309,9 +311,13 @@ el('resume').addEventListener('click',() => {
   failures = 0; stopped = false; until = Date.now() + 15 * 60 * 1000;
   el('resume').hidden = true; showText('notice',''); schedule(0);
 });
+let lastSize;
 const size = new ResizeObserver(() => {
   if (initialized && !disposed && hostContext.containerDimensions?.height == null) {
-    post({method:'ui/notifications/size-changed',params:{width:document.documentElement.clientWidth,height:document.body.offsetHeight}});
+    const width = document.documentElement.clientWidth, height = document.body.offsetHeight;
+    if (lastSize?.width === width && lastSize.height === height) return;
+    lastSize = {width,height};
+    post({method:'ui/notifications/size-changed',params:lastSize});
   }
 });
 function teardown() {
@@ -338,8 +344,10 @@ window.addEventListener('message', event => {
     post({id:msg.id,result:{}});
   } else if (initialized) {
     if (msg.method === 'ui/notifications/tool-input') {
-      expectedId = msg.params?.arguments?.run_id || null;
-      if (runId && expectedId !== runId) {
+      const nextId = msg.params?.arguments?.run_id;
+      if (!/^[a-zA-Z0-9_-]{1,100}$/.test(nextId || '')) return;
+      expectedId = nextId;
+      if (runId && nextId !== runId) {
         reset();
         el('status').textContent = 'Waiting for run';
       }

@@ -211,8 +211,9 @@ async def review(session, loopback, shell_url, directory, engine, fail):
     descriptors = {tool.name: tool for tool in (await session.list_tools()).tools}
     uri = descriptors["open_viewer"].meta["ui"]["resourceUri"]
     require(descriptors["open_viewer"].meta["openai/ui"]["entrypoints"] == [{"type": "thread"}], "missing thread entrypoint")
-    for name in ("create_run", "run_results"):
-        require(descriptors[name].meta["ui"]["resourceUri"] == uri, f"{name} did not advertise live-view")
+    renderers = [name for name,tool in descriptors.items()
+                 if (tool.meta or {}).get("ui", {}).get("resourceUri") or (tool.meta or {}).get("openai/outputTemplate")]
+    require(renderers == ["open_viewer"], f"Extra chat cards during one run: {renderers}")
     reader = descriptors["read_viewer_frame"]
     require(
         reader.meta["ui"]["visibility"] == ["app"] and reader.annotations.read_only_hint,
@@ -231,6 +232,8 @@ async def review(session, loopback, shell_url, directory, engine, fail):
     require(not created.is_error and created.structured_content, "creating a real handoff run failed")
     data = created.structured_content
     rid, nonce = data["runId"], data["nonce"]
+    opened_live = await session.call_tool("open_viewer", {"run_id": rid})
+    require(not opened_live.is_error, "viewer opener failed")
     observer = json.loads((directory / rid / "observer.json").read_text())
     require(observer["runId"] == rid, "CDP observer belongs to another run")
     runner = await engine.chromium.connect_over_cdp(observer["cdp"])
@@ -251,7 +254,7 @@ async def review(session, loopback, shell_url, directory, engine, fail):
         await page.goto(shell_url + "/viewer-host")
         async with page.expect_response(lambda resp: resp.url == shell_url + "/resource") as future:
             await page.evaluate(
-                "call => window.mountViewer(call)", {"args": open_args, "result": wire(created)}
+                "call => window.mountViewer(call)", {"args": {"run_id": rid}, "result": wire(opened_live)}
             )
         document = await future.value
         require(await document.body() == loopback.html, "mounted HTML differs from MCP resource")
@@ -407,7 +410,7 @@ async def review(session, loopback, shell_url, directory, engine, fail):
         return {
             "runId": rid,
             "resource": {"uri": uri, "mimeType": MIME, "sha256": digest(loopback.html)},
-            "attachments": ["create_run", "run_results"],
+            "attachments": ["open_viewer"],
             "browser": viewer.version,
             "customerRuns": artifact_runs,
             "viewerTool": reader.name,

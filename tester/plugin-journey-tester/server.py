@@ -22,7 +22,7 @@ from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 mcp = MCPServer("plugin-journey-tester", version="0.1.0", instructions=(
     "When the user asks to test a plugin, create one run for the requested journey, "
     "then immediately call open_viewer with that run ID so the diagnosis is visible in this conversation. "
-    "Keep the viewer attached to the same run while the requested driver works. "
+    "Open the viewer once per run. Leave it attached while the requested driver works; it updates itself. "
     "Use run_results for the final verdict."
 ))
 
@@ -84,7 +84,7 @@ def path_for(run_id):
     return "/runs/" + run_id
 
 
-@mcp.tool(meta=VIEW_TOOL)
+@mcp.tool()
 def create_run(request: str, scenario: str = "tasting-loops") -> dict[str, Any]:
     """Start a browser for a configured test. Immediately call open_viewer with the returned run ID to show its live diagnosis before driving the browser."""
     run = service("/runs", "POST", {"request": request, "scenario": scenario})
@@ -99,9 +99,9 @@ def drive_run(
     return service(path_for(run_id) + "/drive", "POST", {"driver": driver})
 
 
-@mcp.tool(title="Show test results and browser", meta=VIEW_TOOL)
+@mcp.tool(title="Read test results")
 def run_results(run_id: str) -> Annotated[CallToolResult, dict[str, Any]]:
-    """Show the runner in the inline viewer. For a finished test, display its attached screenshot with the result. The watch link is optional."""
+    """Read checks and the final verdict for the existing run. The open viewer updates itself; leave it mounted. The recorded screenshot is attached for finished runs."""
     run = service(path_for(run_id))
     if run.get("runId") != run_id:
         raise ValueError("Tester returned a different run ID")

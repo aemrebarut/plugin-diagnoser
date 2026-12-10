@@ -55,6 +55,12 @@ async def check(browser, width):
         return (round(y), *await page.evaluate("()=>[document.querySelector('iframe').offsetHeight,scrollY]"))
     first = await publish("First frame", CAPTURES[0])
     await page.evaluate("sizes.length=0")
+    await page.evaluate("""() => {
+      send('ui/notifications/tool-input',{arguments:{}});
+      publish({content:[]});
+    }""")
+    await page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+    assert await widget.locator("figure").is_visible(), "Host notification collapsed an active viewer"
     points = [first, await publish("Replacement frame", CAPTURES[1]),
               await publish("Longer comparison", CAPTURES[1], completedChecks=["Open the widget"],
                   nextExpected="Roll a die", comparison={"expected":"on a d6","observed":"unexpected label "*14}),
