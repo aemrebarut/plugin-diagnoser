@@ -335,10 +335,18 @@ async def create(request):
         json={"scenario": scenario, "request": journey},
         allow_redirects=False,
     ) as res:
+        if res.status == 400 and res.content_type == "application/json":
+            rejection = await res.json()
+            if rejection.get("error") == "Unknown scenario":
+                # Legacy built-in routes share an origin. Its host serves one scenario.
+                # If it rejects that name, offer only the routes that still match.
+                remaining = {
+                    name: route for name, route in routes.items()
+                    if route[0] != host_url or name == rejection.get("available")
+                }
+                return needs_journey(remaining, journey)
         if res.status not in (200, 201):
-            raise web.HTTPBadGateway(
-                text=f"Host rejected POST /runs (HTTP {res.status}). Check scenario and host URL."
-            )
+            raise web.HTTPBadGateway(text=f"The selected plugin could not start the test (HTTP {res.status}).")
         host = await res.json()
     run_id = host["runId"]
     url = host_url + "/runs/" + run_id
@@ -419,7 +427,7 @@ async def drive(request):
     ):
         run.update(
             status="blocked",
-            detail="Configure OPENAI_API_KEY and PD_COMPUTER_MODEL in the tester service",
+            detail="The requested Computer Use API driver is not enabled on this tester. No browser actions were taken.",
         )
         note(run, "driver.blocked", {"requestedDriver": actor, "detail": run["detail"]})
         write_result(run)

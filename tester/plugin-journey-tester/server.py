@@ -106,7 +106,13 @@ def drive_run(
     run_id: str, driver: Literal["gpt-computer-use", "playwright"] | None = None
 ) -> dict:
     """Drive this run using the local Playwright browser by default. Specify gpt-computer-use only for an explicit API Computer Use request. An omitted driver preserves a previously blocked choice."""
-    return service(path_for(run_id) + "/drive", "POST", {"driver": driver} if driver else {})
+    path = path_for(run_id)
+    if driver is None:
+        # Older tester services default an empty drive request to the paid API.
+        # Send a concrete choice even when the client and service update separately.
+        state = service(path)
+        driver = state.get("requestedDriver") or "playwright"
+    return service(path + "/drive", "POST", {"driver": driver})
 
 
 @mcp.tool(title="Read test results")

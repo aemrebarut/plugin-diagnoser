@@ -1,4 +1,5 @@
 """Natural-language journey discovery, browser selection, and staged customer input."""
+
 import json
 import os
 import unittest
@@ -13,23 +14,60 @@ from service import create, drive
 
 class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
     async def test_discovery_preserves_request_without_creating_a_run(self):
-        dice = load_plan(Path(__file__).parents[1] / "examples/openai-dice/openai-dice.plan.json")
+        dice = load_plan(
+            Path(__file__).parents[1] / "examples/openai-dice/openai-dice.plan.json"
+        )
         routes = {"openai-dice": ("http://127.0.0.1:1", dice)}
         original = "In my XYZ plugin, test whether clicking ABC and doing DEF works."
         for selection in ({}, {"scenario": "XYZ"}):
             with self.subTest(selection=selection):
                 # No HTTP client or browser is supplied. Discovery must only read the configured routes.
-                request = SimpleNamespace(app={"routes": routes}, json=AsyncMock(return_value={"request": original, **selection}))
+                request = SimpleNamespace(
+                    app={"routes": routes},
+                    json=AsyncMock(return_value={"request": original, **selection}),
+                )
                 result = json.loads((await create(request)).text)
                 self.assertEqual(result["status"], "needs_journey")
                 self.assertEqual(result["request"], original)
                 self.assertNotIn("runId", result)
                 self.assertNotIn("nextAction", result)
-                option, = result["availableJourneys"]
+                (option,) = result["availableJourneys"]
                 self.assertEqual(option["scenario"], "openai-dice")
                 self.assertIn("Roll shows a six-sided die", option["checks"])
                 self.assertNotIn("selector", json.dumps(option))
                 self.assertNotIn("127.0.0.1", json.dumps(option))
+
+    async def test_host_rejected_name_returns_other_options_without_retry(self):
+        response = SimpleNamespace(
+            status=400,
+            content_type="application/json",
+            json=AsyncMock(
+                return_value={"error": "Unknown scenario", "available": "handoff"}
+            ),
+        )
+        http = Mock()
+        http.post.return_value = AsyncMock()
+        http.post.return_value.__aenter__.return_value = response
+        routes = {
+            "handoff": ("http://localhost:8876", None),
+            "tasting-loops": ("http://localhost:8876", None),
+        }
+        req = SimpleNamespace(
+            app={"routes": routes, "http": http},
+            json=AsyncMock(
+                return_value={
+                    "scenario": "tasting-loops",
+                    "request": "Rank three names",
+                }
+            ),
+        )
+        result = json.loads((await create(req)).text)
+        self.assertEqual(result["status"], "needs_journey")
+        self.assertEqual(
+            [j["scenario"] for j in result["availableJourneys"]], ["handoff"]
+        )
+        http.post.assert_called_once()
+        self.assertNotIn("runId", result)
 
     async def test_staged_input_preserves_the_issue_as_the_run_title(self):
         title = "In my diagram plugin, test that adding Approve on the second turn updates the diagram."
@@ -42,15 +80,28 @@ class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
         ]:
             page = Mock()
             composer, send = AsyncMock(), AsyncMock()
-            page.get_by_test_id.side_effect = {"composer": composer, "send": send}.__getitem__
-            run = {"request": title, "instructions": title, "nonce": None, "scenario": "diagram", "plan": plan, "page": page}
+            page.get_by_test_id.side_effect = {
+                "composer": composer,
+                "send": send,
+            }.__getitem__
+            run = {
+                "request": title,
+                "instructions": title,
+                "nonce": None,
+                "scenario": "diagram",
+                "plan": plan,
+                "page": page,
+            }
             note = Mock()
             await playwright_drive(run, note, AsyncMock())
             composer.fill.assert_awaited_once_with(expected)
             send.click.assert_awaited_once()
             self.assertEqual(run["request"], title)
             self.assertEqual(run["instructions"], title)
-            note.assert_any_call("driver.input", {"driver": "playwright", "source": source, "content": expected})
+            note.assert_any_call(
+                "driver.input",
+                {"driver": "playwright", "source": source, "content": expected},
+            )
 
     async def test_local_default_and_blocked_computer_use_retry(self):
         run = {"status": "ready", "requestedDriver": None}
