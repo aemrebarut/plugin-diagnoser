@@ -11,6 +11,8 @@
 
 ## Draw.io recording
 
+**Show the mock itself:** [Open the interactive draw.io conversation on the recording Mac](http://127.0.0.1:54134/runs/0440c8072a9c94ca34c10be2bb56d698). This opens a real four-step refund diagram and its chat composer. Use **Open in side pane** to show both side by side.
+
 **Opening line:** “We found a bug in our ChatGPT plugin. Now we want a test that catches it before our users do.”
 
 1. In the private tester conversation, ask **“Use Playwright to test my broken draw.io plugin. When I ask it to add an approval step before a refund, does that step actually appear in the diagram? Show me the test.”**
