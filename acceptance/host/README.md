@@ -19,7 +19,7 @@ To exercise the real widget's **Continue in ChatGPT** button, launch the test-on
 PYTHONPATH="$PWD" python acceptance/host/open_only.py --scenario "$demo/scenario.json" --port 8878
 ```
 
-Run the same Tasting Loops probe with `--host http://127.0.0.1:8878 --panel-continue`. It also requires the widget's acknowledgment, both text blocks in the conversation, and a successful assistant claim with the session and batch IDs sent by the panel.
+Run the same Tasting Loops probe with `--host http://127.0.0.1:8878 --panel-continue`. It also requires the widget's acknowledgment, both text blocks in the conversation, and a successful assistant claim with the session and batch IDs sent by the panel. If the assistant finishes without refilling after Save and the actual widget offers **Retry pending naming batch**, the probe captures the stall before clicking that button once. Only this manual-continuation mode allows that click. A successful recovery is labeled `passed_with_manual_refill`.
 
 ## Run the healthy and deliberately stale follow-ups
 

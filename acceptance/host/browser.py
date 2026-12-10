@@ -99,7 +99,10 @@ class Run:
             acks = [e for e in rows if e["kind"] == "bridge.ack" and e["data"]["method"] == "ui/initialize"]
             require(any(a["data"]["requestSeq"] == q["seq"] < a["seq"] < ready["seq"]
                         for q in init for a in acks), "initialized without matched handshake")
-            return {"uri": ready["data"]["uri"], "sandbox": sandbox, "seq": ready["seq"]}
+            source = elem.evaluate("element => element.src")
+            digest = self.html.get(source)
+            require(digest, "did not capture the active iframe document response")
+            return {"uri": ready["data"]["uri"], "sandbox": sandbox, "seq": ready["seq"], "sha256": digest}
         return self.until("registered panel initialized", observed)
 
     def screenshot(self, label):
@@ -117,10 +120,14 @@ class Run:
             self.proof["firstFailedCheck"] = self.step
             relevant = {"tool.call", "tool.error", "assistant.error", "assistant.delegation.completed",
                         "bridge.error", "assistant.finished", "widget.ready", "assistant.backend.started"}
+            try:
+                rows = self.events()
+            except Exception:
+                rows = []
             self.proof["recentEvents"] = [
                 {"seq": e["seq"], "kind": e["kind"], **{k: e["data"][k] for k in
                     ("name", "ok", "count", "reason", "message", "cliVersion") if k in e["data"]}}
-                for e in self.events() if e["kind"] in relevant and e["data"].get("name") != "taste.status"
+                for e in rows if e["kind"] in relevant and e["data"].get("name") != "taste.status"
             ][-12:]
         try:
             self.screenshot(status)
@@ -137,3 +144,15 @@ def result(rows, call):
     return next((e["data"]["result"].get("structuredContent") for e in rows
                  if e["kind"] == "tool.result" and e["data"].get("callSeq") == call["seq"]
                  and not e["data"].get("isError")), None)
+
+
+def model_evidence(rows, call):
+    """Tie an assistant-issued call to the recorded live backend and its discovered catalog."""
+    prior = [e for e in rows if e["seq"] < call["seq"]]
+    backend = next((e["data"] for e in reversed(prior) if e["kind"] == "assistant.backend.started"), {})
+    turn = backend.get("turnId")
+    require(turn and backend.get("provider") and backend.get("backend") and any(
+        e["kind"] == "assistant.mcp.tools_list" and e["data"]["turnId"] == turn and
+        call["data"]["name"] in e["data"]["names"] for e in prior),
+        "missing backend or model-side tool discovery for assistant call")
+    return {k: backend[k] for k in ("provider", "backend", "cliVersion", "turnId") if k in backend}

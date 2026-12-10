@@ -2,7 +2,7 @@
 import json
 import time
 
-from browser import CheckFailed, calls, read_jsonl, require, result
+from browser import CheckFailed, calls, model_evidence, read_jsonl, require, result
 
 
 def board(run):
@@ -33,7 +33,8 @@ def submitted_board(names, sid, rows, trace_rows):
                     args = c["data"]["arguments"]
                     submitted = args.get("results", [args.get("result")])
                     if args.get("sessionId") == sid and batch in submitted and result(rows, c):
-                        return {"tool": name, "batch": batch["batchId"], "hostSeq": c["seq"], "targetCall": e["call"]}
+                        return {"tool": name, "batch": batch["batchId"], "hostSeq": c["seq"],
+                                "targetCall": e["call"], "model": model_evidence(rows, c)}
 
 
 def press_continue(run):
@@ -63,7 +64,7 @@ def press_continue(run):
     run.until("assistant claimed batch from the panel's two content blocks", routed)
 
 
-def journey(run, trace):
+def journey(run, trace, allow_visible_retry=False):
     ready = run.initialized()
     rows = run.events()
     open_calls = calls(rows, "taste.panel", "assistant")
@@ -79,7 +80,7 @@ def journey(run, trace):
 
     require(responses("taste.panel"), "target has no matching panel receipt")
     resources = [e for e in read_jsonl(trace) if e["event"] == "resource.read" and e["uri"] == ready["uri"]]
-    require(any(e["sha256"] in run.html.values() for e in resources),
+    require(any(e["sha256"] == ready["sha256"] for e in resources),
             "iframe document bytes differ from the advertised target resource")
     run.proof["iframeSha256"] = resources[-1]["sha256"]
     next_check = 0.0
@@ -141,9 +142,24 @@ def journey(run, trace):
         return {"targetCall": row["call"], "round": old["round"], "hostSeq": host_calls[0]["seq"]}
     run.until("one accepted widget rank", rank_receipt)
 
+    next_check = 0.0
+
     def changed():
+        nonlocal next_check
         current = board(run)
-        return current if current and set(current) != set(first) else None
+        if current and set(current) != set(first):
+            return current
+        if allow_visible_retry and not run.proof.get("manualRefill") and time.monotonic() >= next_check:
+            next_check = time.monotonic() + 2
+            rows = run.events()
+            turns = [e for e in rows if e["kind"] in {"assistant.started", "assistant.finished", "assistant.error"}]
+            retry = run.frame.get_by_role("button", name="Retry pending naming batch", exact=True)
+            if (turns and turns[-1]["kind"] == "assistant.finished" and retry.is_visible()
+                    and not responses("taste.submitFeed")):
+                run.proof["manualRefill"] = {"afterSeq": turns[-1]["seq"], "action": "Retry pending naming batch"}
+                run.screenshot("before-manual-refill")
+                retry.click()
+        return None
 
     second = run.until("different visible unplaced board", changed)
     new = run.until("second board matches a target receipt", lambda: matched_board(second))

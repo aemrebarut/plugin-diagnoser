@@ -55,12 +55,13 @@ def main():
                     prompt = ("Open the Tasting Loops panel now. For this first turn call only the panel "
                               "opener, and then wait for me. I want to start generation myself with its "
                               "Continue in ChatGPT button. When you receive the panel message, generate "
-                              "the three names; I will place and save them in the panel.")
+                              "the first three names. I will place and save them in the panel. Then show "
+                              "me the next three. Follow the plugin's refill instructions.")
                 run = start(prompt)
                 if opt.panel_continue:
                     tasting.press_continue(run)
-                tasting.journey(run, opt.trace)
-                run.finish("passed")
+                tasting.journey(run, opt.trace, allow_visible_retry=opt.panel_continue)
+                run.finish("passed_with_manual_refill" if run.proof.get("manualRefill") else "passed")
             else:
                 from followup import pair
                 pair(start, opt.trace)

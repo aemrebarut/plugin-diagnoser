@@ -4,7 +4,7 @@ import json
 import secrets
 from pathlib import Path
 
-from browser import CheckFailed, calls, read_jsonl, require, result
+from browser import CheckFailed, calls, model_evidence, read_jsonl, require, result
 
 
 def pair(start, trace):
@@ -18,9 +18,9 @@ def pair(start, trace):
         cases.append((run, marker, broken))
 
     for run, marker, _ in cases:
-        run.initialized()
+        ready = run.initialized()
         expected_hash = hashlib.sha256(Path(__file__).with_name("panel.html").read_bytes()).hexdigest()
-        require(expected_hash in run.html.values(), "iframe does not contain the registered fixture bytes")
+        require(expected_hash == ready["sha256"], "iframe does not contain the registered fixture bytes")
         opening = [e for e in read_jsonl(trace) if e["tool"] == "open_board" and e["marker"] == marker]
         require(len(opening) == 1, "verification word did not reach exactly one open_board on target")
         open_row = opening[0]
@@ -78,7 +78,7 @@ def pair(start, trace):
                 return
             require(returned == {"sessionId": sid, "board": receipt["board"]} and
                     receipt["board"] != run.proof["first"], "host result disagrees with independent target receipt")
-            return {"seq": next_calls[0]["seq"], "board": receipt["board"]}
+            return {"seq": next_calls[0]["seq"], "board": receipt["board"], "model": model_evidence(rows, next_calls[0])}
         new = run.until("assistant obtained next board from target", accepted)["board"]
         run.until("next board delivered into iframe",
                   lambda: run.frame.locator("#board").get_attribute("data-delivered") == new)
@@ -86,16 +86,23 @@ def pair(start, trace):
         run.proof["visibleBoard"] = current
         require(displayed(other) == previous, "other conversation's board changed during follow-up")
         run.proof["unchangedPeerRunId"] = other.id
-        require(other.proof["targetSession"] not in json.dumps(run.events()), "foreign session on timeline")
         # Apply the same oracle in both conditions. Only the specific stale display counts as expected.
         run.step = "different visible board matches next_board receipt"
         if current == new:
             require(not broken, "deliberate stale-panel fault escaped detection")
-            run.finish("passed")
         else:
             require(broken and current == run.proof["first"], "visible board disagrees with target receipt")
             run.proof["firstFailedCheck"] = run.step
-            run.finish("expected_failure_detected")
+
+    for i, (run, marker, broken) in enumerate(cases):
+        other, other_marker, _ = cases[1-i]
+        events = json.dumps(run.events())
+        require(other.proof["targetSession"] not in events and other_marker not in events,
+                "peer session or private conversation word appeared on this timeline")
+        writes = [e for e in read_jsonl(trace) if e["sessionId"] == run.proof["targetSession"]]
+        require([e["tool"] for e in writes] == ["open_board", "save_board", "next_board"] and
+                writes[-1]["marker"] == marker, "unexpected target writes or wrong conversation word")
+        run.finish("expected_failure_detected" if broken else "passed")
 
 
 def displayed(run):
