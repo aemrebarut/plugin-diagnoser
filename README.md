@@ -8,7 +8,7 @@ Watch the test in your conversation. If a step fails, you get the screenshot, wh
 
 ![A test report showing that the customer rolled a six-sided die but the widget displayed d20](onboarding/images/dice-diagnosis-evidence.png)
 
-**First time testing your plugin?** If the plugin or interaction hasn’t been set up, share its repository or a test server URL. A local coding agent can connect it and add the check. Once it’s ready, ask for the test in plain language.
+**First time testing your plugin?** If the plugin or interaction hasn’t been set up, share its repository or a test server URL. Your agent can connect it. Once it’s ready, ask for the test in plain language.
 
 <a id="the-long-version"></a>
 
