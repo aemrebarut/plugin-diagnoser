@@ -1,0 +1,34 @@
+{
+  "scenario": "drawio",
+  "request": "Show our refund process as an inline draw.io flowchart: Request → Review → Refund. Use create_diagram with Mermaid flowchart LR. Open the actual interactive diagram.",
+  "timeoutSeconds": 100,
+  "checks": [
+    {
+      "label": "Request, Review and Refund appear from left to right",
+      "tool": "create_diagram",
+      "caller": "assistant",
+      "selector": "#diagram-container",
+      "resultJsonField": "xml",
+      "expectedLabels": [
+        "Request",
+        "Review",
+        "Refund"
+      ]
+    },
+    {
+      "label": "Revised diagram shows Approve between Review and Refund",
+      "tool": "create_diagram",
+      "caller": "assistant",
+      "selector": "#diagram-container",
+      "resultJsonField": "xml",
+      "followUp": "Revise that same refund flowchart. Insert a step labeled Approve between Review and Refund, keeping the other three labels. Show the revised diagram inline.",
+      "expectedLabels": [
+        "Request",
+        "Review",
+        "Approve",
+        "Refund"
+      ],
+      "renderTimeoutSeconds": 8
+    }
+  ]
+}

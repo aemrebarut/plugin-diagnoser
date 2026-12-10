@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 
 def load_plan(path):
@@ -13,7 +14,9 @@ def load_plan(path):
         raise ValueError("Use a unique host scenario name for a custom plan")
     if not p.get("checks"):
         raise ValueError("A plan needs ordered checks")
-    if "timeoutSeconds" in p and (type(p["timeoutSeconds"]) is not int or p["timeoutSeconds"] < 1):
+    if "timeoutSeconds" in p and (
+        type(p["timeoutSeconds"]) is not int or p["timeoutSeconds"] < 1
+    ):
         raise ValueError("Plan timeoutSeconds must be a positive integer")
     labels = []
     for check in p["checks"]:
@@ -36,10 +39,37 @@ def load_plan(path):
                 "assistant",
             ):
                 raise ValueError("A tool check needs a tool and caller")
-            if bool(check.get("selector")) != bool(check.get("resultField")):
+            if "expectedLabels" in check:
+                values = check["expectedLabels"]
+                if (
+                    not isinstance(values, list)
+                    or not values
+                    or not all(isinstance(v, str) and v.strip() for v in values)
+                    or len(set(values)) != len(values)
+                    or not check.get("selector")
+                    or not check.get("resultJsonField")
+                ):
+                    raise ValueError(
+                        "Label checks need distinct labels, a container selector and a resultJsonField"
+                    )
+                if "renderTimeoutSeconds" in check and (
+                    type(check["renderTimeoutSeconds"]) is not int
+                    or check["renderTimeoutSeconds"] < 1
+                ):
+                    raise ValueError("renderTimeoutSeconds must be a positive integer")
+            elif bool(check.get("selector")) != bool(check.get("resultField")):
                 raise ValueError(
                     "A visible receipt check needs a widget selector and a resultField"
                 )
+        if "followUp" in check and (
+            not labels
+            or not check.get("expectedLabels")
+            or not isinstance(check["followUp"], str)
+            or not check["followUp"].strip()
+        ):
+            raise ValueError(
+                "A follow-up requires a previous check, a message and a visible label check"
+            )
         labels.append(label)
     for step in p.get("clicks", []):
         if step.get("after") not in labels or not step.get("selector"):
@@ -47,6 +77,127 @@ def load_plan(path):
                 "Each widget click needs an earlier check label and a selector"
             )
     return p
+
+
+async def check_rendered_labels(run, check, events, receipt, proof, previous):
+    message = check.get("followUp") or run["plan"].get("request") or run["request"]
+    start = next(
+        (
+            e
+            for e in events
+            if e["seq"] > previous
+            and e["kind"] == "chat.message"
+            and e["data"].get("role") == "user"
+            and e["data"].get("source") == "composer"
+            and e["data"].get("content") == message
+        ),
+        None,
+    )
+    turn = next(
+        (
+            e
+            for e in reversed(events)
+            if e["kind"] == "assistant.started" and e["seq"] < proof["callSeq"]
+        ),
+        None,
+    )
+    if not start or not turn or turn["data"].get("userMessageSeq") != start["seq"]:
+        return {}
+    expected = check["expectedLabels"]
+    source = None
+    for block in receipt["result"].get("content", []):
+        if block.get("type") == "text":
+            try:
+                payload = json.loads(block["text"])
+            except (ValueError, TypeError):
+                continue
+            if isinstance(payload, dict) and isinstance(
+                payload.get(check["resultJsonField"]), str
+            ):
+                source = payload[check["resultJsonField"]]
+                break
+    if not source or not all(
+        re.search(r"\b" + re.escape(label) + r"\b", source) for label in expected
+    ):
+        return {}
+    publication = next(
+        (
+            e
+            for e in events
+            if e["kind"] == "widget.published"
+            and e["data"].get("callSeq") == proof["callSeq"]
+        ),
+        None,
+    )
+    delivery = next(
+        (
+            e
+            for e in events
+            if publication
+            and e["kind"] == "widget.notified"
+            and e["data"].get("revision") == publication["seq"]
+            and "ui/notifications/tool-result" in e["data"].get("methods", [])
+        ),
+        None,
+    )
+    if not delivery:
+        return {}
+    widget = run["page"].frame_locator('iframe[data-testid="widget"]')
+    container = widget.locator(check["selector"])
+    if not await container.is_visible():
+        return {}
+    # Measure the positions of the rendered stage labels in the widget's own document.
+    # The toolbar, chat transcript and raw tool payload cannot supply browser evidence.
+    candidates = list(
+        dict.fromkeys(
+            label
+            for step in run["plan"]["checks"]
+            for label in step.get("expectedLabels", [])
+        )
+    )
+    observed = await container.evaluate(
+        """(root, labels) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const found = [];
+      for (let node; (node = walker.nextNode());) {
+        const label = node.textContent.trim();
+        if (!labels.includes(label) ||
+            !node.parentElement.checkVisibility({opacityProperty:true, visibilityProperty:true})) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = range.getBoundingClientRect();
+        if (rect.width && rect.height) found.push({label, x: rect.x + rect.width / 2});
+      }
+      return found.sort((a, b) => a.x - b.x).map(p => p.label);
+    }""",
+        candidates,
+    )
+    run["comparison"] = {
+        "check": check["label"],
+        "seq": proof["seq"],
+        "expected": expected,
+        "observed": observed,
+    }
+    if observed != expected:
+        if "renderTimeoutSeconds" in check:
+            now = asyncio.get_running_loop().time()
+            since = run.setdefault("label_waits", {}).setdefault(proof["seq"], now)
+            if now - since >= check["renderTimeoutSeconds"]:
+                await container.scroll_into_view_if_needed()
+                raise RuntimeError(
+                    f"After widget notification {delivery['seq']}, expected {' → '.join(expected)}; "
+                    f"rendered {' → '.join(observed) or '(no stage labels)'}. "
+                    "Apply each new tool result to the mounted diagram, including revisions after the first render."
+                )
+        return {}
+    return {
+        check["label"]: {
+            **proof,
+            "userMessageSeq": start["seq"],
+            "notificationSeq": delivery["seq"],
+            "visibleLabels": observed,
+        }
+    }
 
 
 async def check_click(run, check, events):
@@ -134,7 +285,7 @@ async def check_plan(run, events):
             d = e["data"]
             same_receipt_view = (
                 e["seq"] == previous
-                and check.get("selector")
+                and check.get("resultField")
                 and previous_tool == check["tool"]
             )
             if (
@@ -151,6 +302,13 @@ async def check_plan(run, events):
                 "tool": d["name"],
                 "caller": d["caller"],
             }
+            if "expectedLabels" in check:
+                verified = await check_rendered_labels(
+                    run, check, events, d, proof, previous
+                )
+                if verified:
+                    return verified
+                continue
             if check.get("selector"):
                 expected = (
                     d["result"].get("structuredContent", {}).get(check["resultField"])
@@ -181,8 +339,28 @@ async def check_plan(run, events):
 async def drive_plan(run, note):
     clicks = list(run["plan"].get("clicks", []))
     checks = [check for check in run["plan"]["checks"] if "afterClick" in check]
+    followups = [
+        (prior["label"], step["followUp"])
+        for prior, step in zip(run["plan"]["checks"], run["plan"]["checks"][1:])
+        if "followUp" in step
+    ]
     frame = run["page"].frame_locator('iframe[data-testid="widget"]')
-    while clicks or checks:
+    while clicks or checks or followups:
+        if followups and any(
+            image["label"] == followups[0][0] for image in run.get("images", [])
+        ):
+            _, message = followups.pop(0)
+            await run["page"].get_by_test_id("composer").fill(message)
+            await run["page"].get_by_test_id("send").click()
+            note(
+                "driver.action",
+                {
+                    "driver": "playwright",
+                    "action": "send follow-up",
+                    "message": message,
+                },
+            )
+            continue
         if clicks and clicks[0]["after"] in run["passed"]:
             selector = clicks.pop(0)["selector"]
         elif checks and checks[0]["label"] in run.get("click_witnesses", {}):

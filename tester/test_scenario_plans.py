@@ -129,6 +129,91 @@ class ClickTests(unittest.IsolatedAsyncioTestCase):
         proof = (await check_plan(self.run, [event]))["Board visible"]
         self.assertEqual((proof["seq"], proof["visibleText"]), (2, "Round one"))
 
+    async def test_revised_labels_require_a_new_turn_delivery_and_rendered_order(self):
+        plan = load_plan(
+            Path(__file__).resolve().parents[1] / "examples/drawio/drawio.plan.json"
+        )
+        first, revision = plan["checks"]
+        self.run.update(plan=plan, request="Investigate our diagram update")
+        frame = self.run["page"].frames[1]
+        await frame.set_content('<div id="diagram-container"></div><div>Approve</div>')
+        container = frame.locator("#diagram-container")
+
+        async def render(labels):
+            await container.evaluate(
+                "(el, labels) => el.replaceChildren(...labels.map(label => "
+                "{const s = document.createElement('span'); s.textContent=label; return s}))",
+                labels,
+            )
+
+        events = []
+
+        def turn(message, labels):
+            start = len(events) + 1
+            records = [
+                (
+                    "chat.message",
+                    {"role": "user", "source": "composer", "content": message},
+                ),
+                ("assistant.started", {"userMessageSeq": start}),
+                ("tool.call", {"caller": "assistant", "name": "create_diagram"}),
+                (
+                    "tool.result",
+                    {
+                        "caller": "assistant",
+                        "name": "create_diagram",
+                        "callSeq": start + 2,
+                        "result": {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps({"xml": " ".join(labels)}),
+                                }
+                            ]
+                        },
+                    },
+                ),
+                ("widget.published", {"callSeq": start + 2}),
+                (
+                    "widget.notified",
+                    {
+                        "revision": start + 4,
+                        "methods": ["ui/notifications/tool-result"],
+                    },
+                ),
+            ]
+            events.extend(
+                {"seq": start + i, "kind": k, "data": d}
+                for i, (k, d) in enumerate(records)
+            )
+
+        before, after = first["expectedLabels"], revision["expectedLabels"]
+        turn(plan["request"], before)
+        await render(before)
+        self.run["passed"].update(await check_plan(self.run, events))
+        self.assertIn(first["label"], self.run["passed"])
+        await render(after)
+        self.assertEqual(
+            await check_plan(self.run, events), {}
+        )  # Reusing first result is insufficient.
+        turn(revision["followUp"], after)
+        self.assertEqual(
+            await check_plan(self.run, events[:-1]), {}
+        )  # New revision not delivered.
+        await render(before)
+        self.assertEqual(
+            await check_plan(self.run, events), {}
+        )  # Approve is outside the diagram.
+        self.assertEqual(self.run["comparison"]["observed"], before)
+        await render(["Request", "Approve", "Review", "Refund"])
+        self.assertEqual(await check_plan(self.run, events), {})
+        await render(after)
+        proof = (await check_plan(self.run, events))[revision["label"]]
+        self.assertEqual(
+            (proof["userMessageSeq"], proof["seq"], proof["notificationSeq"]),
+            (7, 10, 12),
+        )
+
     async def test_hidden_result_and_wrong_label_return_failure_evidence(self):
         self.assertEqual(await check_plan(self.run, self.events), {})
         await self.button.click()
