@@ -2,7 +2,7 @@
 
 This side-by-side demo tests a user-visible claim against the tool receipt that produced it. OpenAI’s **Call Server Tool** widget lets a customer choose d6, d12 or d20 and press **Roll**. The original displays the number and die type returned by the server. The deliberately broken version displays the right number with a hard-coded d20 label.
 
-**First time here?** The [creator and agent guide](../../README.md#the-long-version) starts from a clean clone, builds both variants, discovers their real resources, runs all six local services on unused ports and produces fresh watch URLs. The screenshots below are recorded evidence.
+**First time here?** The [creator and agent guide](../../docs/agent-setup.md) starts from a clean clone, builds both variants, discovers their real resources, runs all six local services on unused ports and produces fresh watch URLs. The screenshots below are recorded evidence.
 
 | Scenario | Recorded customer view | Observable result |
 | --- | --- | --- |
