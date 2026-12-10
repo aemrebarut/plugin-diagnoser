@@ -2,7 +2,7 @@
 
 Plugin Diagnoser is a developer tool for testing MCP Apps widgets from ChatGPT. The planned `run_test` tool accepts a test scenario, opens the target’s registered widget in a standalone browser host, and returns a verdict with a link to the run.
 
-The first scenario checks a scheduling widget: select Friday, press Save, and compare the outgoing tool argument with Friday. A failing run should identify the Save step, show the observed value and capture a screenshot. A fresh run of the same scenario should pass after the widget is fixed.
+The first investigation uses Tasting Loops itself. A creator asks for three names, ranks them in the real panel, and expects another board. The tester follows the customer’s journey and records where the request reached the widget, conversation and server. A deliberately faulty date picker from the original brief is a small internal regression for the diagnostic report. [Engineering architecture and lane ownership](discussions/02-engineering-architecture.md)
 
 ## Project origin
 
