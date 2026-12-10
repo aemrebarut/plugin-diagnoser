@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Follow-up contract probe</title>
+<h1>Follow-up contract probe</h1>
+<p>Current board <output id="board"></output></p>
+<label><input type="checkbox" id="broken"> Simulate a panel that ignores the next board</label>
+<p><button disabled>Save and request next board</button></p>
+<p id="receipt" role="status"></p>
+<script>
+const board = document.querySelector("#board");
+const button = document.querySelector("button");
+const pending = new Map();
+let sessionId, seq = 0;
+function post(message) { parent.postMessage({jsonrpc:"2.0", ...message}, "*"); }
+function rpc(method, params) {
+  const id = ++seq;
+  return new Promise((resolve, reject) => {
+    pending.set(id, {resolve, reject});
+    post({method, id, params});
+  });
+}
+window.addEventListener("message", ({source, data}) => {
+  if (source !== parent || data?.jsonrpc !== "2.0") return;
+  if (data.method === "ui/notifications/tool-result") {
+    const view = data.params?.structuredContent;
+    if (!view?.board) return;
+    board.dataset.delivered = view.board;
+    if (board.value && document.querySelector("#broken").checked) return;
+    sessionId = view.sessionId;
+    board.value = view.board;
+    if (!button.dataset.saved) button.disabled = false;
+  } else if (!data.method && pending.has(data.id)) {
+    const {resolve, reject} = pending.get(data.id);
+    pending.delete(data.id);
+    if (data.error) reject(Error(data.error.message)); else resolve(data.result);
+  }
+});
+button.onclick = async () => {
+  button.disabled = true;
+  button.dataset.saved = "yes";
+  try {
+    const saved = await rpc("tools/call", {name:"save_board", arguments:{sessionId}});
+    if (saved.isError) throw Error("Save failed");
+    const ticket = saved.structuredContent.ticket;
+    const receipt = await rpc("ui/message", {role:"user", content:[
+      {type:"text", text:"Please use next_board with this receipt and my original verification word."},
+      {type:"text", text:JSON.stringify({sessionId, ticket}), _meta:{"openai/title":"Saved board"}}
+    ], _meta:{"openai/message":{target:"active", send:true}}});
+    if (!receipt || receipt.isError) throw Error("Follow-up failed");
+    document.querySelector("#receipt").textContent = "Host acknowledged";
+  } catch (error) { document.querySelector("#receipt").textContent = error.message; }
+};
+rpc("ui/initialize", {appInfo:{name:"Contract probe", version:"1"}, appCapabilities:{},
+  protocolVersion:"2026-01-26"}).then(() => post({method:"ui/notifications/initialized", params:{}}));
+</script></html>
