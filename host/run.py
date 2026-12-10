@@ -55,36 +55,34 @@ class Run:
     async def emit(self, kind, data):
         self.record(kind, data)
 
-    def message(self, role, content, source):
-        self.record("chat.message", {"role": role, "content": content, "source": source})
-
     def enqueue(self, content, source):
-        self.message("user", content, source)
+        event = self.record("chat.message", {"role": "user", "content": content, "source": source})
         if self.respond is None:
             self.record("handoff.observed", {"source": source})
             return
-        self.queue.put_nowait(self.scrub(content))
+        self.queue.put_nowait(event)
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self.drain())
 
     async def drain(self):
         while not self.queue.empty():
-            content = self.queue.get_nowait()
-            self.history.append({"role": "user", "content": content})
+            message = self.queue.get_nowait()
+            turn = {"userMessageSeq": message["seq"]}
+            self.history.append({"role": "user", "content": message["data"]["content"]})
             self.state = "responding"
-            self.record("assistant.started", {})
+            self.record("assistant.started", turn)
             try:
                 answer = await self.respond(list(self.history), [t for t in self.tools.values() if visible(t, "model")],
                                             self.assistant_call, self.emit)
                 if not isinstance(answer, str) or not answer.strip():
                     raise ValueError("Assistant returned empty text")
-                self.message("assistant", answer, "assistant")
+                self.record("chat.message", {**turn, "role": "assistant", "source": "assistant", "content": answer})
                 self.history.append({"role": "assistant", "content": self.scrub(answer)})
-                self.record("assistant.finished", {})
+                self.record("assistant.finished", turn)
                 self.state = "ready"
             except Exception as exc:
                 self.state = "failed"
-                self.record("assistant.error", {"message": str(exc)})
+                self.record("assistant.error", {**turn, "message": str(exc)})
 
     async def assistant_call(self, name, arguments):
         return await self.call(name, arguments, "assistant")

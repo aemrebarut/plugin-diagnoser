@@ -38,7 +38,10 @@ function drawEvent(event) {
     row.dataset.role = d.role;
     row.append(node("div", "message-role", d.role === "assistant" ? "Assistant" : d.source === "widget" ? "Plugin panel" : "You"),
                node("p", "message-content", d.content));
-    log.append(row);
+    row.dataset.seq = event.seq;
+    const parent = Number.isSafeInteger(d.userMessageSeq) && log.querySelector('[data-seq="' + d.userMessageSeq + '"]');
+    if (parent) parent.after(row);
+    else log.append(row);
     if (follow) log.scrollTop = log.scrollHeight;
   }
   const detail = [d.caller, d.method || d.name || d.message || d.uri || d.source, d.isError ? "Failed" : ""].filter(Boolean).join(" · ");

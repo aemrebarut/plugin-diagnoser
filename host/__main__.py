@@ -105,7 +105,7 @@ def make_app(args):
         for event in run.events[after:]:
             data = event["data"]
             rows.append({**event, "data": {key: data[key] for key in
-                         ("role", "content", "source", "method", "name", "caller", "message", "isError", "uri")
+                         ("role", "content", "source", "method", "name", "caller", "message", "isError", "uri", "userMessageSeq")
                          if key in data}})
         # Reopening a page restores its most recent view. A mounted page receives every
         # publication since its cursor, even when two tool calls finish between polls.
