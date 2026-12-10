@@ -1,13 +1,18 @@
-# Plugin Diagnoser
+# Plugin Journey Tester
 
-Plugin Diagnoser lets a plugin creator ask ChatGPT to try a customer journey against their existing plugin. The test runs in a browser with a working chat, a responding assistant, and the plugin’s own panel. The tester operates the interface as a customer and records what happened.
+Ask the tester to try a customer journey against an existing plugin. It opens a disposable browser with a responding assistant and the creator's real MCP widget. The result ties the customer's actions, tool receipts, screenshots and first missed check to one run ID.
 
-The first journey uses Tasting Loops. Ask for names, rank the first three, save, and check that a different board appears. A useful failure report shows the last successful step and its evidence, down to whether the panel sent a message, the assistant called a tool, and the next board rendered.
+**Start with the one-message demo.** The private quickstart starts the host, browser service and outer MCP server, walks through the Secure MCP Tunnel and two skill installs, and gives a prompt you can paste into ChatGPT. The handoff takes no target credentials and can run with Playwright. [Demo quickstart](tester/plugin-journey-tester/README.md)
 
-The build is in progress. The separate capabilities under verification include GPT Computer Use, Playwright observation, native invocation of the tester plugin, and same-session viewing. [Current product brief](discussions/03-what-we-need-to-build.md) · [Build lanes and acceptance criteria](discussions/04-build-lanes.md)
+**Build the local ZIP** from the repository root after merging the desired server and viewer commits:
 
-## Project origin
+```sh
+python3 tester/package.py
+unzip -l runs/packages/plugin-journey-tester.zip
+```
 
-This project began as a separate effort during the December 10, 2026 Built for ChatGPT hackathon. Debugging the Tasting Loops ranking widget exposed a need to distinguish UI problems, messages rejected by a host, and backend errors. A two-page hackathon brief laid out the host, runner, and diagnostic report before implementation began. This repository’s initial commit records that plan. The first prototype is in development.
+The command uses committed `HEAD`, writes an ignored local ZIP, and prints its source revision, SHA-256 and viewer inclusion. It performs no install or upload. [Release notes](onboarding/release-notes.md)
 
-The standalone host tests the widget and its MCP interactions. ChatGPT’s native rendering, tool selection and conversation scheduling require a check inside ChatGPT. [Tasting Loops](https://github.com/aemrebarut/tasting-loops) · [MCP Apps Basic Host](https://github.com/modelcontextprotocol/ext-apps/tree/main/examples/basic-host)
+**What to show next:** Tasting Loops is the first customer. A successful run displays three names, accepts one ranking and displays a different board in the same session. The saved healthy journey used Playwright; the separate API Computer Use receipt covers a one-message handoff. For a useful failure demonstration, the stale-widget receipt shows the server returned the next board while the old names remained visible. These are local receipts. Verify private ChatGPT invocation and the outer viewer in that conversation during the demo. [Healthy naming receipt](tester/evidence/naming.json) · [Stale-widget receipt](tester/evidence/stale-widget.json) · [API Computer Use receipt](tester/evidence/api-computer-use.json)
+
+The project began while debugging the Tasting Loops ranking widget at the December 2026 Built for ChatGPT hackathon. [Product brief](discussions/03-what-we-need-to-build.md) · [Creator onboarding](tester/plugin-journey-tester/skills/creator-onboarding/SKILL.md) · [Computer Use setup and evidence](onboarding/computer-use.md)
