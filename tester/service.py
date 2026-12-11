@@ -2,10 +2,13 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
 import secrets
+import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -16,7 +19,7 @@ from checks import FIRST, HANDOFF, NEXT, OPEN, SAVE, evaluate
 from driver import computer_drive, playwright_drive
 from failure_report import build_failure_report
 from playwright.async_api import Error as PlaywrightError
-from plan import check_plan, load_plan
+from plan import check_plan, load_plan, validate_plan
 
 
 async def watch(request):
@@ -304,12 +307,72 @@ def journey_options(routes):
     return options
 
 
+def journey_store(app):
+    directory = app["artifacts"]
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    db = sqlite3.connect(directory / "journeys.sqlite")
+    db.execute("CREATE TABLE IF NOT EXISTS journeys (id TEXT PRIMARY KEY, target TEXT, plan TEXT)")
+    return db
+
+
+async def register_journey(request):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text="Expected a target and optional plan")
+    target = body.get("target")
+    routes = request.app["routes"]
+    if not isinstance(target, str) or target not in routes:
+        raise web.HTTPBadRequest(text="Select a connected target from availableJourneys")
+    plan = body.get("plan")
+    if plan is None:
+        return web.json_response({"target": target, "template": routes[target][1],
+            "guidance": "Supply a plan with a customer opening request and ordered checks. Adapt the template to the exact requested behavior."})
+    if not isinstance(plan, dict) or set(plan) - {"request", "checks", "clicks", "timeoutSeconds", "scenario", "description"}:
+        raise web.HTTPBadRequest(text="Expected plan fields: request, checks, optional clicks and timeoutSeconds")
+    if not isinstance(plan.get("request"), str) or not plan["request"].strip():
+        raise web.HTTPBadRequest(text="The plan needs an opening customer message in request")
+    checks = plan.get("checks")
+    if not isinstance(checks, list) or not 1 <= len(checks) <= 40:
+        raise web.HTTPBadRequest(text="Provide between 1 and 40 ordered checks")
+    try:
+        # The registered handle identifies the test. The connected target owns the host URL.
+        plan = validate_plan({**plan, "scenario": "custom"})
+        for check in checks:
+            if "afterClick" in check:
+                allowed = {"label", "afterClick", "selector", "expectedText", "suggestion"}
+            elif "expectedLabels" in check:
+                allowed = {"label", "tool", "caller", "selector", "expectedLabels",
+                           "resultJsonField", "followUp", "renderTimeoutSeconds"}
+            else:
+                allowed = {"label", "tool", "caller", "selector", "resultField"}
+            if set(check) - allowed:
+                raise ValueError("Unknown check fields: " + ", ".join(sorted(set(check) - allowed)))
+            for field in set(check) - {"expectedLabels", "renderTimeoutSeconds"}:
+                if not isinstance(check[field], str):
+                    raise ValueError(f"Expected text for {field}")
+        if not isinstance(plan.get("clicks", []), list):
+            raise ValueError("Expected a list of widget clicks")
+        for click in plan.get("clicks", []):
+            if set(click) != {"after", "selector"} or not isinstance(click["selector"], str):
+                raise ValueError("Each click needs only after and selector as text")
+    except (KeyError, ValueError, TypeError, AttributeError) as exc:
+        raise web.HTTPBadRequest(text=f"Invalid journey plan: {exc}") from exc
+    encoded = json.dumps(plan, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256((target + "\0" + encoded).encode()).hexdigest()
+    scenario = "journey-" + digest
+    with closing(journey_store(request.app)) as db, db:
+        db.execute("INSERT OR IGNORE INTO journeys VALUES (?, ?, ?)", (scenario, target, encoded))
+    return web.json_response({"status": "registered", "scenario": scenario, "target": target,
+                              "checks": [check["label"] for check in checks]})
+
+
 def needs_journey(routes, journey):
     return web.json_response({
         "status": "needs_journey",
         "request": journey,
         "availableJourneys": journey_options(routes),
         "ifNoMatch": {
+            "connectedTarget": "Call register_journey(target) for its template, then register_journey(target, plan) with the exact customer messages and visible assertions. Use its returned scenario in create_run.",
             "guide": "https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md#bring-your-own-plugin",
             "workspaceAgentTask": (
                 f"Set up a reproducible browser test for this request: {journey}\n"
@@ -325,7 +388,7 @@ def needs_journey(routes, journey):
             "Match the requested plugin, actions and outcome to the listed checks using the original "
             "conversation. If one journey covers them, call create_run with that scenario and the "
             "same request. If several checks fit, ask only what distinguishes them. If none fits, follow "
-            "ifNoMatch with the known target and run evidence. Use workspace tools when available; "
+            "ifNoMatch.connectedTarget when the target is already connected. Only for an unconnected target, use workspace tools when available; "
             "otherwise give the user the filled-in task for their agent. Ask for the repo or test "
             "endpoint only when the target cannot be identified from context."
         ),
@@ -340,13 +403,22 @@ async def create(request):
     routes = request.app["routes"]
     if not isinstance(journey, str) or not journey.strip():
         raise web.HTTPBadRequest(text="Describe what you want to test")
-    if not isinstance(scenario, str) or scenario not in routes:
-        return needs_journey(routes, journey)
     app = request.app
-    host_url, plan = routes[scenario]
+    target = scenario
+    if isinstance(scenario, str) and scenario in routes:
+        host_url, plan = routes[scenario]
+    elif isinstance(scenario, str) and re.fullmatch(r"journey-[a-f0-9]{64}", scenario):
+        with closing(journey_store(app)) as db:
+            row = db.execute("SELECT target, plan FROM journeys WHERE id=?", (scenario,)).fetchone()
+        if not row or row[0] not in routes:
+            return needs_journey(routes, journey)
+        target, encoded = row
+        host_url, plan = routes[target][0], json.loads(encoded)
+    else:
+        return needs_journey(routes, journey)
     async with app["http"].post(
         host_url + "/runs",
-        json={"scenario": scenario, "request": journey},
+        json={"scenario": target, "request": journey},
         allow_redirects=False,
     ) as res:
         if res.status == 400 and res.content_type == "application/json":
@@ -606,6 +678,7 @@ def main():
         app.add_routes(
             [
                 web.post("/runs", create),
+                web.post("/journeys", register_journey),
                 web.get("/runs/{id}", status),
                 web.post("/runs/{id}/drive", drive),
                 web.get("/watch/{id}/evidence/{name}", evidence),

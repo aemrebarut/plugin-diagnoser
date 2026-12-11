@@ -4,12 +4,15 @@ import json
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from aiohttp import web
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from driver import playwright_drive
 from plan import load_plan
-from service import create, drive
+from service import create, drive, register_journey
 
 
 class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
@@ -71,6 +74,34 @@ class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
         )
         http.post.assert_called_once()
         self.assertNotIn("runId", result)
+
+    async def test_custom_plan_persists_and_opens_on_the_original_target(self):
+        plan = load_plan(Path(__file__).parents[1] / "examples/drawio/drawio-broken.plan.json")
+        routes = {"drawio-broken": ("http://localhost:9412", plan)}
+        with TemporaryDirectory() as tmp:
+            app = {"routes": routes, "artifacts": Path(tmp)}
+            def request(body):
+                return SimpleNamespace(app=app, json=AsyncMock(return_value=body))
+            template = await register_journey(request({"target": "drawio-broken"}))
+            custom = json.loads(template.text)["template"]
+            custom["checks"][1]["expectedLabels"] = ["A", "B", "B2", "C"]
+            registration = {"target": "drawio-broken", "plan": custom}
+            receipt = json.loads((await register_journey(request(registration))).text)
+            self.assertEqual(receipt, json.loads((await register_journey(request(registration))).text))
+            self.assertEqual(plan["checks"][1]["expectedLabels"][2], "Approve")
+            # A fresh tester process can resolve the handle from its artifacts directory.
+            app = {"routes": routes, "artifacts": Path(tmp), "http": Mock()}
+            app["http"].post.return_value = AsyncMock()
+            app["http"].post.return_value.__aenter__.return_value.status = 503
+            with self.assertRaises(web.HTTPBadGateway):
+                await create(request({"scenario": receipt["scenario"], "request": "Insert B2"}))
+            app["http"].post.assert_called_once_with("http://localhost:9412/runs",
+                json={"scenario": "drawio-broken", "request": "Insert B2"}, allow_redirects=False)
+            invalid = {**custom, "checks": [{"label":"label", "tool":"open", "caller":"assistant", "expectedText":"silently ignored"}]}
+            for body in ({"target":"http://example.org", "plan":custom},
+                         {"target":"drawio-broken", "plan":invalid}):
+                with self.assertRaises(web.HTTPBadRequest):
+                    await register_journey(request(body))
 
     async def test_staged_input_preserves_the_issue_as_the_run_title(self):
         title = "In my diagram plugin, test that adding Approve on the second turn updates the diagram."

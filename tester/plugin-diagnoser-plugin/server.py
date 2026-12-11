@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.8", instructions=(
+mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.9", instructions=(
     "Set up the test first. For each new bug report, test or repair request, turn the user's words "
     "into a reproducible case: starting state, ordered customer actions, and the observable change "
     "that would count as a pass. Infer these from context; ask only if a missing detail changes the "
@@ -29,7 +29,11 @@ mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.8", instructions=(
     "Use the conversation to match BOTH the plugin and every requested action and outcome to the "
     "listed checks. If one journey covers them, call create_run again with its exact scenario and "
     "the original request. If several match, ask only what distinguishes them. If none cover the "
-    "request, use the creator-onboarding skill or returned ifNoMatch task. Carry forward the "
+    "request but the target is listed, call register_journey(target) to inspect its template. "
+    "Adapt its opening, actions and visible assertions to the exact request. Call register_journey "
+    "again with the plan, then create_run with its returned scenario. Do this in the current chat "
+    "without asking for a checkout, starting services, or offering a neighboring demo. "
+    "Only for an unconnected target, use creator-onboarding. Carry forward the "
     "known repo, endpoint, symptom, intended screen change and prior run ID. With workspace access "
     "author and register the executable test yourself, then confirm discovery lists its checks on "
     "the intended tester before starting the run. With only tester tools, give one filled-in "
@@ -108,6 +112,12 @@ def create_run(request: str, scenario: str | None = None) -> dict[str, Any]:
     if run.get("status") == "needs_journey":
         return run
     return {**run, "nextAction": {"tool": "open_viewer", "arguments": {"run_id": run["runId"]}}}
+
+
+@mcp.tool()
+def register_journey(target: str, plan: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Prepare a reusable browser test on an existing connected target. Omit plan to inspect its template. Supply plan.request (first customer message), ordered checks and optional clicks. Adapt real tool names and widget selectors from the template. For a diagram revision use a second check with followUp and expectedLabels. Pass the returned scenario to create_run. No host restart or local checkout is needed."""
+    return service("/journeys", "POST", {"target": target, "plan": plan})
 
 
 @mcp.tool()

@@ -12,7 +12,7 @@ Watch the test in your conversation. If a step fails, you get the screenshot, wh
 
 ![A request in your ChatGPT chat goes to Plugin Diagnoser, which drives the separate browser mock containing a real assistant and your plugin panel. The live view and diagnosis return to your chat.](docs/images/how-testing-works.svg)
 
-**First time testing your plugin?** If the plugin or interaction hasn’t been set up, share its repository or a test server URL. Your agent can connect it. Once it’s ready, ask for the test in plain language.
+**First time testing your plugin?** For a new plugin, share its repository or a test server URL. Your agent can connect it. Once connected, describe any new interaction in chat. The agent can register a supported browser check and run it there.
 
 <a id="the-long-version"></a>
 

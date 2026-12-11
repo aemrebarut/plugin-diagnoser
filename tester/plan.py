@@ -6,7 +6,10 @@ import re
 
 
 def load_plan(path):
-    p = json.loads(path.read_text())
+    return validate_plan(json.loads(path.read_text()))
+
+
+def validate_plan(p):
     if not isinstance(p.get("scenario"), str) or p["scenario"] in (
         "handoff",
         "tasting-loops",

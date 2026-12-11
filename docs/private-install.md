@@ -2,7 +2,7 @@
 
 A creator describes a journey. The tester opens a disposable browser, operates the customer interface with the selected driver, and reports what appeared on screen. The plugin ZIP contains the outer MCP launcher, its connection manifests and two skills. The demo machine also needs a Plugin Diagnoser checkout for the host and browser service, Python 3.12, uv, and Google Chrome.
 
-For a creator's own plugin, give a **local coding agent** the repository or disposable MCP URL and the expected visible journey. The agent prepares the target, discovers its opener and widget, and registers the browser checks. The remote tools in an installed private plugin operate those configured scenarios. To rehearse a real widget, use the complete healthy and broken dice walkthrough. [Creator and agent guide](agent-setup.md)
+For a creator's own plugin, give a **local coding agent** the repository or disposable MCP URL and the expected visible journey. The agent prepares the target, discovers its opener and widget, and registers the browser checks. Once the target is connected, the installed private plugin can register additional journeys and run them in the same chat. After updating an existing connection, refresh its tools and start a new chat. Confirm that the tool list includes `register_journey` before trying a new interaction. To rehearse a real widget, use the complete healthy and broken dice walkthrough. [Creator and agent guide](agent-setup.md)
 
 ## 1. Start a one-message demo
 
@@ -39,6 +39,7 @@ For **local Codex** instead, use the checkout's marketplace. Run `codex plugin m
 
 | Model-facing tool | Demo action |
 | --- | --- |
+| `register_journey(target, plan)` | Register a new test on a connected target. Omit the plan to inspect its template. |
 | `create_run(request, scenario="handoff")` | Save the returned run ID, nonce and watch URL. |
 | `open_viewer(run_id)` | Call in the original conversation immediately after creation. Follow the checks, expected/observed text and runner image for this run while the driver works. |
 | `drive_run(run_id, driver="playwright")` | Explicitly select Playwright for this first demo. |

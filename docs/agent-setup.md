@@ -1,6 +1,6 @@
 # Agent guide: connect a plugin and test a customer journey
 
-The creator starts with a request in ChatGPT. If their plugin and journey are already configured, run the test there. Use this guide when a local coding agent needs to connect the plugin or add a new check. Run commands from the repository root.
+The creator starts with a request in ChatGPT. If their plugin and journey are already configured, run the test there. For a new check on a connected target, use the installed registration tool. Use the local setup guide when the plugin itself needs connecting. Run commands from the repository root.
 
 For first-time setup, use the repository or test MCP URL and the outcome the creator described. The coding agent handles the remaining setup. Start with the dice control below if you want a known pass and a known failure; for an existing target, complete the environment setup, skip the dice build, then follow [Bring your own plugin](#bring-your-own-plugin).
 
@@ -155,7 +155,9 @@ Local HTTP in this section exercises the browser service. To exercise the outer 
 
 Start with the creator’s words. For “Moving Friday’s meeting to Monday still shows Friday,” the browser check should move that meeting and inspect its displayed date. If the calendar is already connected, reuse its test endpoint and add this check. If the target is new, use the checkout or test endpoint already supplied. Ask for its location only if you cannot identify it.
 
-With only the installed tester tools, give the creator a single message for their workspace agent. For example: “In our calendar checkout, reproduce moving Friday’s meeting to Monday. Verify the displayed date after saving. Register this check with Plugin Diagnoser and send back the scenario, tester connection, run ID and screenshot.” Include the original run ID if there is one. If the user asked for a fix, add “Find the cause in the checkout, patch it, and return a fresh run of the same check on the corrected build.” With workspace access yourself, perform these steps directly.
+For a connected target, call `register_journey(target)` to inspect its configured template. Set `plan.request` to the opening customer message and adapt the ordered checks, widget selectors and expected visible results. Call `register_journey(target, plan)`, then pass its returned scenario to `create_run`. The receipt can be reused across restarts of the same tester with the same artifacts directory and connected target. The original scenario and previously registered tests are preserved.
+
+For an unconnected target with only the installed tester tools, give the creator a single message for their workspace agent. For example: “In our calendar checkout, reproduce moving Friday’s meeting to Monday. Verify the displayed date after saving. Register this check with Plugin Diagnoser and send back the scenario, tester connection, run ID and screenshot.” Include the original run ID if there is one. If the user asked for a fix, add “Find the cause in the checkout, patch it, and return a fresh run of the same check on the corrected build.” With workspace access yourself, perform these steps directly.
 
 For a repair, compare the tool’s saved result with what the customer saw before choosing which component to change. Verify the original failure and the corrected behavior with the same action, assertion and driver against comparable fresh test data. In the report, link both runs and say what changed. When an endpoint is the only available input, return the reproduction and request the source location for the edit.
 

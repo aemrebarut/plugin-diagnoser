@@ -8,7 +8,7 @@ Desktop Computer Use in ChatGPT Work and Codex can’t operate ChatGPT itself. P
 
 ChatGPT can play the customer: ask a question, click a control, change its mind in a follow-up, and check what appeared on screen. [Supported interactions](https://github.com/aemrebarut/plugin-diagnoser/blob/main/host/README.md)
 
-Watch the browser in the conversation and inspect the first failed step, its screenshot, and a suggested fix. For a new plugin or interaction, share its repository or a test server URL. Your agent can connect it.
+Watch the browser in the conversation and inspect the first failed step, its screenshot, and a suggested fix. For a new interaction on a connected plugin, describe the actions and the result you expect. Your agent registers that check in chat. For a new plugin, share its repository or a test server URL. Your agent can connect it.
 
 - [Install in ChatGPT](https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/private-install.md)
 - [Agent setup and illustrated test guide](https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md)
