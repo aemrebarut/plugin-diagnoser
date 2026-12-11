@@ -312,9 +312,11 @@ def needs_journey(routes, journey):
         "ifNoMatch": {
             "guide": "https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md#bring-your-own-plugin",
             "workspaceAgentTask": (
-                f"Investigate this creator request: {journey}\n"
+                f"Set up a reproducible browser test for this request: {journey}\n"
                 "Use the supplied checkout or disposable endpoint. Reuse an existing target where possible. "
-                "Register the missing browser check, run it, and return the scenario name, tester connection "
+                "Define the starting state, ordered customer actions and expected visible result. Write the "
+                "executable plan, register it, confirm the intended tester lists its checks, then run "
+                "it and return the scenario name, tester connection "
                 "and evidence of the visible result. If a repair was requested, use the writable source and "
                 "rerun the same check on the corrected build."
             ),

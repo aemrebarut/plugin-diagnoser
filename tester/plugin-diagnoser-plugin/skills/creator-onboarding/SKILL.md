@@ -1,11 +1,13 @@
 ---
 name: creator-onboarding
-description: Diagnose, test, onboard, or fix a ChatGPT plugin when a creator reports a broken interaction or asks what a customer sees. Match existing checks, connect an unfamiliar plugin, and verify repairs in the browser.
+description: Diagnose, test, onboard, or fix a ChatGPT plugin when a creator reports a broken interaction or asks what a customer sees. Set up a reproducible browser test before running it, then use its evidence to diagnose or verify a repair.
 ---
 
-# Start with the creator's report
+# Set up the test first
 
-Use the plugin, action, symptom, expected visible outcome and any earlier run already in the conversation. A creator can start with “In my calendar plugin, moving Friday's meeting to Monday leaves it on Friday.” That is enough to start. Ask one question only when the answer changes what you can test.
+For each new diagnosis or repair, define the starting state, the customer's ordered actions and the visible result that decides pass or fail. Use what the creator already said. For “moving Friday's meeting to Monday leaves it on Friday,” start with a meeting on Friday, move it to Monday, and check where that same meeting appears after the move. Opening the calendar alone cannot answer this question.
+
+Turn that case into an executable test before you start a run. Inspect the registered checks. Reuse a plan that covers the whole case; otherwise author the missing actions and assertions, register the plan against the disposable plugin, and confirm the intended tester lists it. The request describes the issue. The registered plan supplies the custom Playwright actions and assertions. Proceed directly when the intended behavior is clear.
 
 - **Existing failure:** If the user refers to a specific run, read its results and screenshot first. Reuse its scenario for reproduction if it tests the reported behavior.
 - **Existing check:** Discover with `create_run(request)` when the tester is available. Match the plugin and the full visible outcome against the returned checks. Run a match in this conversation; name what you tested.

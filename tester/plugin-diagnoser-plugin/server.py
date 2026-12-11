@@ -20,15 +20,19 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.8", instructions=(
-    "For a follow-up about a specific run, read run_results first. For a new bug report, test or "
-    "repair request, call create_run with the user's original "
-    "request and no scenario to discover configured journeys. A needs_journey result creates nothing. "
+    "Set up the test first. For each new bug report, test or repair request, turn the user's words "
+    "into a reproducible case: starting state, ordered customer actions, and the observable change "
+    "that would count as a pass. Infer these from context; ask only if a missing detail changes the "
+    "verdict. For a question about an existing run, read its results. "
+    "Call create_run with the original request and no scenario to inspect the registered checks. "
+    "This is discovery only. The request text does not program the browser. "
     "Use the conversation to match BOTH the plugin and every requested action and outcome to the "
     "listed checks. If one journey covers them, call create_run again with its exact scenario and "
     "the original request. If several match, ask only what distinguishes them. If none cover the "
     "request, use the creator-onboarding skill or returned ifNoMatch task. Carry forward the "
     "known repo, endpoint, symptom, intended screen change and prior run ID. With workspace access "
-    "connect the target or add the missing check yourself. With only tester tools, give one filled-in "
+    "author and register the executable test yourself, then confirm discovery lists its checks on "
+    "the intended tester before starting the run. With only tester tools, give one filled-in "
     "handoff for the creator's workspace agent, asking only for missing information. For a requested "
     "repair, reproduce, edit the writable target checkout and verify the same check in a fresh run, "
     "or hand off the evidence if source access is missing. Distinguish suggested and verified fixes. "
@@ -99,7 +103,7 @@ def path_for(run_id):
 
 @mcp.tool()
 def create_run(request: str, scenario: str | None = None) -> dict[str, Any]:
-    """Omit scenario to see supported journeys and checks for the original request. Supply an exact scenario only when it covers the requested interaction. Open the viewer once if a run ID is returned."""
+    """Set up the test before starting a run. Omit scenario for discovery. Supply a registered scenario only after checking its steps and visible assertions cover the requested case. A new case needs a registered plan. Open the viewer once if a run ID is returned."""
     run = service("/runs", "POST", {"request": request, "scenario": scenario})
     if run.get("status") == "needs_journey":
         return run
