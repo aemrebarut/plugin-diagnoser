@@ -309,11 +309,23 @@ def needs_journey(routes, journey):
         "status": "needs_journey",
         "request": journey,
         "availableJourneys": journey_options(routes),
+        "ifNoMatch": {
+            "guide": "https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md#bring-your-own-plugin",
+            "workspaceAgentTask": (
+                f"Investigate this creator request: {journey}\n"
+                "Use the supplied checkout or disposable endpoint. Reuse an existing target where possible. "
+                "Register the missing browser check, run it, and return the scenario name, tester connection "
+                "and evidence of the visible result. If a repair was requested, use the writable source and "
+                "rerun the same check on the corrected build."
+            ),
+        },
         "guidance": (
             "Match the requested plugin, actions and outcome to the listed checks using the original "
             "conversation. If one journey covers them, call create_run with that scenario and the "
-            "same request. If the request is ambiguous, ask for clarification. If no journey covers "
-            "it, ask for the plugin repository or test endpoint so a local coding agent can add that test."
+            "same request. If several checks fit, ask only what distinguishes them. If none fits, follow "
+            "ifNoMatch with the known target and run evidence. Use workspace tools when available; "
+            "otherwise give the user the filled-in task for their agent. Ask for the repo or test "
+            "endpoint only when the target cannot be identified from context."
         ),
     })
 

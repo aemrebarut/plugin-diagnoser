@@ -31,6 +31,9 @@ class NaturalRequestTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(result["request"], original)
                 self.assertNotIn("runId", result)
                 self.assertNotIn("nextAction", result)
+                handoff = result["ifNoMatch"]
+                self.assertIn(original, handoff["workspaceAgentTask"])
+                self.assertTrue(handoff["guide"].endswith("docs/agent-setup.md#bring-your-own-plugin"))
                 (option,) = result["availableJourneys"]
                 self.assertEqual(option["scenario"], "openai-dice")
                 self.assertIn("Roll shows a six-sided die", option["checks"])

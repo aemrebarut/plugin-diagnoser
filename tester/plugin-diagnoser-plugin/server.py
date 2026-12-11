@@ -20,13 +20,18 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
 mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.8", instructions=(
-    "For an ordinary request to test a plugin, first call create_run with the user's original "
+    "For a follow-up about a specific run, read run_results first. For a new bug report, test or "
+    "repair request, call create_run with the user's original "
     "request and no scenario to discover configured journeys. A needs_journey result creates nothing. "
     "Use the conversation to match BOTH the plugin and every requested action and outcome to the "
     "listed checks. If one journey covers them, call create_run again with its exact scenario and "
     "the original request. If several match, ask only what distinguishes them. If none cover the "
-    "request, ask for the plugin repository or test endpoint so a local coding agent can add that "
-    "specific test. Never substitute a similar test or send shell commands. "
+    "request, use the creator-onboarding skill or returned ifNoMatch task. Carry forward the "
+    "known repo, endpoint, symptom, intended screen change and prior run ID. With workspace access "
+    "connect the target or add the missing check yourself. With only tester tools, give one filled-in "
+    "handoff for the creator's workspace agent, asking only for missing information. For a requested "
+    "repair, reproduce, edit the writable target checkout and verify the same check in a fresh run, "
+    "or hand off the evidence if source access is missing. Distinguish suggested and verified fixes. "
     "Only after receiving a runId, call open_viewer once in this conversation. Use drive_run "
     "without a driver for the normal local browser test. For explicitly requested native Computer "
     "Use, operate the existing browser with that capability; if unavailable, say so. Select "

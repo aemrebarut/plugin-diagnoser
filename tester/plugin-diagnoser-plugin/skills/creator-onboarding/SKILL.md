@@ -1,15 +1,19 @@
 ---
 name: creator-onboarding
-description: Use when a creator gives a local coding agent a plugin repo or test MCP URL and a visible customer journey. Set up a disposable target, run the browser test, and return evidence and a diagnosis.
+description: Diagnose, test, onboard, or fix a ChatGPT plugin when a creator reports a broken interaction or asks what a customer sees. Match existing checks, connect an unfamiliar plugin, and verify repairs in the browser.
 ---
 
-# Onboard a creator's widget
+# Start with the creator's report
 
-Start with what the creator said in ChatGPT: which plugin, which action, and what they expect to see. If a configured journey covers that request, use it in the conversation; do not ask for test commands, scenario IDs or setup inputs. If the plugin or check needs onboarding, work from **the plugin repo or test MCP URL**, and **what a customer should do and see**. As their local coding agent, own checkout, setup, registration, the browser run and the report. Infer launch commands, opener names and arguments, resource URI, selectors, ports and checks from the project and discovery. Ask the human only for unavailable test credentials or business expectations you cannot infer.
+Use the plugin, action, symptom, expected visible outcome and any earlier run already in the conversation. A creator can start with “In my calendar plugin, moving Friday's meeting to Monday leaves it on Friday.” That is enough to start. Ask one question only when the answer changes what you can test.
 
-From a clean machine clone `https://github.com/aemrebarut/plugin-diagnoser.git`. Work from its root. The detailed runbook covers prerequisites, a tested healthy/broken OpenAI dice control, and complete service commands with isolated ports. Follow its **Bring your own plugin** section for the provided target. [Creator and agent runbook](https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md)
+- **Existing failure:** If the user refers to a specific run, read its results and screenshot first. Reuse its scenario for reproduction if it tests the reported behavior.
+- **Existing check:** Discover with `create_run(request)` when the tester is available. Match the plugin and the full visible outcome against the returned checks. Run a match in this conversation; name what you tested.
+- **Missing check:** Reuse the configured disposable target for a new interaction. With workspace access, inspect the real controls, write and register the missing check using the guide below. For an unfamiliar plugin, look for its checkout or test endpoint in the supplied context first. If both are missing, ask “Where is the plugin repo or its test MCP endpoint?” Keep the symptom and expected outcome.
+- **Only the remote tester tools are available:** They operate registered tests. Give the creator one ready-to-send message for their workspace agent, filled with the original issue, known target and any run ID. Use the `ifNoMatch` handoff from discovery if available. Ask the workspace agent to return the registered scenario and tester connection after confirming discovery from the intended tester. Resume with that scenario in the original conversation. A local-only isolated tester must be connected before this conversation can use it.
+- **Requested fix:** An endpoint is sufficient to reproduce a failure. To edit, use the target's writable source. Trace the earliest mismatch from the tool receipt to the visible widget, reproduce it, patch the responsible code, rebuild, then rerun the **same check** against the corrected build in a fresh session. Report the failing and passing run IDs, visible result and screenshot. Preserve the expected outcome and keep deliberate broken controls reproducible. With only endpoint access, report the diagnosis and hand the evidence to the agent with the checkout. A suggested fix stays a hypothesis until verified.
 
-A local agent can read the creator's repo, start services and write files. If you are in a ChatGPT conversation with only the installed tester tools, operate an already registered scenario. For a new target, give the local coding agent the two inputs and runbook; resume in the original conversation with the registered scenario name. The remote tools cannot clone or register a local repository.
+The setup commands are for the agent with workspace access. [Creator and agent runbook](https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md#bring-your-own-plugin)
 
 ## Inspect the project and identify the journey
 
