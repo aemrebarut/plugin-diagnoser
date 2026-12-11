@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "plugin-diagnoser-plugin",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "Test a creator's MCP widget in an isolated browser and return its run ID, checks, screenshots and failure evidence.",
   "extensions": {
     "com.openai": {

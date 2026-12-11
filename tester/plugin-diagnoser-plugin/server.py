@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 
-mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.9", instructions=(
+mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.10", instructions=(
     "Set up the test first. For each new bug report, test or repair request, turn the user's words "
     "into a reproducible case: starting state, ordered customer actions, and the observable change "
     "that would count as a pass. Infer these from context; ask only if a missing detail changes the "
@@ -33,11 +33,13 @@ mcp = MCPServer("plugin-diagnoser-plugin", version="0.1.9", instructions=(
     "Adapt its opening, actions and visible assertions to the exact request. Call register_journey "
     "again with the plan, then create_run with its returned scenario. Do this in the current chat "
     "without asking for a checkout, starting services, or offering a neighboring demo. "
-    "Only for an unconnected target, use creator-onboarding. Carry forward the "
-    "known repo, endpoint, symptom, intended screen change and prior run ID. With workspace access "
-    "author and register the executable test yourself, then confirm discovery lists its checks on "
-    "the intended tester before starting the run. With only tester tools, give one filled-in "
-    "handoff for the creator's workspace agent, asking only for missing information. For a requested "
+    "Only for an unconnected plugin, reuse the repo or disposable MCP endpoint already supplied. "
+    "Ask for one only if neither is known. With access to the tester machine, discover the real "
+    "widget opener and arguments, connect the mock host, add a first route for the creator's "
+    "visible assertion to the intended tester, and confirm its name through create_run discovery. "
+    "Then run that scenario and report the screenshot and verdict. With only remote tester tools, "
+    "send one filled-in workspace handoff with the repo or endpoint, actions and expected result. "
+    "Resume in this chat after its tester lists the target. For a requested "
     "repair, reproduce, edit the writable target checkout and verify the same check in a fresh run, "
     "or hand off the evidence if source access is missing. Distinguish suggested and verified fixes. "
     "Only after receiving a runId, call open_viewer once in this conversation. Use drive_run "

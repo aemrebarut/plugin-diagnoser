@@ -376,9 +376,9 @@ def needs_journey(routes, journey):
             "guide": "https://github.com/aemrebarut/plugin-diagnoser/blob/main/docs/agent-setup.md#bring-your-own-plugin",
             "workspaceAgentTask": (
                 f"Set up a reproducible browser test for this request: {journey}\n"
-                "Use the supplied checkout or disposable endpoint. Reuse an existing target where possible. "
+                "Connect the supplied checkout or disposable MCP endpoint on the tester machine. Discover its real widget opener and required arguments. "
                 "Define the starting state, ordered customer actions and expected visible result. Write the "
-                "executable plan, register it, confirm the intended tester lists its checks, then run "
+                "first plan, start its mock host and add a route on the intended tester. Confirm create_run discovery lists the new target there, then run "
                 "it and return the scenario name, tester connection "
                 "and evidence of the visible result. If a repair was requested, use the writable source and "
                 "rerun the same check on the corrected build."

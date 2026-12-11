@@ -1,4 +1,4 @@
-# Plugin Diagnoser 0.1.9 · plugin-diagnoser-plugin
+# Plugin Diagnoser 0.1.10 · plugin-diagnoser-plugin
 
 **Installable components:** Portable `plugin.json` and `mcp.json`, a matching Codex compatibility overlay, the outer MCP launcher, an operator quickstart, and the creator-onboarding and test-with-computer-use skills. Both skills are maintained under `tester/plugin-diagnoser-plugin/skills/`. The original repository onboarding path links to that source. All ZIP members are regular files.
 

@@ -166,29 +166,23 @@ For a repair, compare the tool’s saved result with what the customer saw befor
 3. **Discover and verify the first open.** Run the block below with the actual test URL and goal. The local example uses the healthy dice URL from the previous section so you can exercise the whole path unchanged. Omit `--open` for automatic selection of a unique model-visible thread opener or sole widget tool. If discovery lists several candidates, inspect the descriptors and choose the opener that matches the journey; pass its exact `--open NAME` and schema-valid `--args`. Use `--auth-env NAME` when the test endpoint requires a bearer. Load its value privately in the setup and host environments. A tools/call may create state.
 4. **Write a plan.** The host scenario carries `name`, `connection.url`, optional `connection.bearerEnv`, and `open.name/arguments`. The tester plan's `scenario` must exactly match the host's `name`. Give each ordered check a unique label. First verify an assistant or widget tool receipt; then check the visible consequence. Inspect the real widget's controls and markup or accessibility names. Do not substitute a guessed label, copied preview, or a direct tool call for the customer's action.
 
-From a checkout with the prerequisites installed, in a new Bash terminal:
+For a new plugin, use the actual disposable endpoint, customer request and visible outcome found above. The workspace agent supplies these variables. Choose a short unique route name. Run the following from the Diagnoser checkout with its prerequisites installed:
 
 ```bash
-set -e
-demo="$PWD/runs/creator-demo"
-case_dir="$demo/custom"
+case_dir="$PWD/runs/creator-demo/custom"
 mkdir -p "$case_dir"
-if [ -n "${PLUGIN_TEST_URL:-}" ]; then
-  target_url="$PLUGIN_TEST_URL"
-else
-  . "$demo/ports.env"
-  target_url="http://127.0.0.1:$GOOD_TARGET/mcp"
-fi
-goal='Open the dice roller so I can roll a six-sided die.'
-.venv/bin/python onboarding/start.py connect "$target_url" \
-  --open call_server_tool --args '{}' --goal "$goal" --expect 'The result says on a d6' \
-  --out "$case_dir/my-plugin.json"
-.venv/bin/python onboarding/start.py check "$case_dir/my-plugin.json"
-jq --arg request "$goal" '.scenario="my-plugin" | .request=$request' \
-  examples/openai-dice/openai-dice.plan.json > "$case_dir/my-plugin.plan.json"
+: "${PLUGIN_TEST_URL:?set to the disposable MCP endpoint}"
+: "${TARGET_NAME:?set to the new target name}"
+: "${CUSTOMER_REQUEST:?set to the first customer message}"
+: "${VISIBLE_OUTCOME:?set to the expected visible outcome}"
+.venv/bin/python onboarding/start.py connect "$PLUGIN_TEST_URL" \
+  --goal "$CUSTOMER_REQUEST" --expect "$VISIBLE_OUTCOME" --out "$case_dir/$TARGET_NAME.json"
+.venv/bin/python onboarding/start.py check "$case_dir/$TARGET_NAME.json"
 ```
 
-For a different target, replace the example URL, goal, opener, arguments and checks with its real values. For a first run **without dice**, set `PLUGIN_TEST_URL` in this shell to your disposable endpoint before running the block; no dice port file is needed. The opener tool descriptor must reference an HTML resource, usually through `_meta.ui.resourceUri`. The check reads that exact URI and validates its contents. No hand-written widget URL belongs in the plan.
+If discovery lists several openers, rerun with the real `--open TOOL`. Supply required opening arguments with `--args JSON` and test authentication with `--auth-env VARIABLE_NAME` as needed. The scenario name is the output filename stem. Write the first plan as `$case_dir/$TARGET_NAME.plan.json`, setting its `scenario` to that same name, its `request` to the customer’s first message, and its checks to the actual actions and visible results for this plugin. For the standalone service commands below, `my-plugin` represents that chosen name.
+
+On an existing installation, add `--route HOST_ORIGIN PLAN_FILE` to the launch configuration **of the tester serving this chat**, retaining the other routes. After applying it, check that the original connection lists the target via `create_run(request)`. Starting another tester on an unused port alone does not connect it to that chat. Use a separate tester for an isolated rehearsal or connect its outer MCP explicitly.
 
 The [dice plan](../examples/openai-dice/openai-dice.plan.json) uses `afterClick` (Playwright locator for a real button), `selector` (CSS for the visible outcome), and `expectedText` (exact trimmed text). The check records the pre-click value and requires the text to change after a trusted click. The [follow-up example](../tester/examples/followup.json) shows a different pattern: require a successful `tool` and `caller`, compare a nonempty top-level string in `structuredContent[resultField]` with a visible selector, and use `clicks[].after` to perform an action after a named check. The plain-language request is the customer input; it does not generate arbitrary assertion code.
 
